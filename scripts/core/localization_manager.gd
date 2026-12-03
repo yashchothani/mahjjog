@@ -30,7 +30,7 @@ const STRINGS: Dictionary = {
 		"BTN_SETTINGS": "⚙  Settings & Audio",
 		"DAILY_STREAK": "🌿 Tranquil Garden • Daily Streak: %d Days",
 		"DAILY_STREAK_ZERO": "🌿 Tranquil Garden",
-		"VERSION": "Zen Mahjong v1.1.0",
+		"VERSION": "Zen Mahjong v1.1.1",
 
 		# Settings
 		"SETTINGS_TITLE": "Settings & Accessibility",
@@ -199,7 +199,7 @@ const STRINGS: Dictionary = {
 		"BTN_SETTINGS": "⚙  设置与音效",
 		"DAILY_STREAK": "🌿 幽雅禅园 • 连续打卡: %d 天",
 		"DAILY_STREAK_ZERO": "🌿 幽雅禅园",
-		"VERSION": "Zen Mahjong v1.1.0",
+		"VERSION": "Zen Mahjong v1.1.1",
 
 		# Settings
 		"SETTINGS_TITLE": "设置与辅助功能",
@@ -368,7 +368,7 @@ const STRINGS: Dictionary = {
 		"BTN_SETTINGS": "⚙  設定とサウンド",
 		"DAILY_STREAK": "🌿 禅の庭園 • 連続記録: %d 日",
 		"DAILY_STREAK_ZERO": "🌿 禅の庭園",
-		"VERSION": "Zen Mahjong v1.1.0",
+		"VERSION": "Zen Mahjong v1.1.1",
 
 		# Settings
 		"SETTINGS_TITLE": "設定とアクセシビリティ",
@@ -537,7 +537,7 @@ const STRINGS: Dictionary = {
 		"BTN_SETTINGS": "⚙  Ajustes y Audio",
 		"DAILY_STREAK": "🌿 Jardín Tranquilo • Racha Diaria: %d Días",
 		"DAILY_STREAK_ZERO": "🌿 Jardín Tranquilo",
-		"VERSION": "Zen Mahjong v1.1.0",
+		"VERSION": "Zen Mahjong v1.1.1",
 
 		# Settings
 		"SETTINGS_TITLE": "Ajustes y Accesibilidad",
@@ -706,7 +706,7 @@ const STRINGS: Dictionary = {
 		"BTN_SETTINGS": "⚙  Options et Audio",
 		"DAILY_STREAK": "🌿 Jardin Paisible • Série Quotidienne: %d Jours",
 		"DAILY_STREAK_ZERO": "🌿 Jardin Paisible",
-		"VERSION": "Zen Mahjong v1.1.0",
+		"VERSION": "Zen Mahjong v1.1.1",
 
 		# Settings
 		"SETTINGS_TITLE": "Options & Accessibilité",
@@ -875,7 +875,7 @@ const STRINGS: Dictionary = {
 		"BTN_SETTINGS": "⚙  Einstellungen & Ton",
 		"DAILY_STREAK": "🌿 Ruhiger Garten • Tagesserie: %d Tage",
 		"DAILY_STREAK_ZERO": "🌿 Ruhiger Garten",
-		"VERSION": "Zen Mahjong v1.1.0",
+		"VERSION": "Zen Mahjong v1.1.1",
 
 		# Settings
 		"SETTINGS_TITLE": "Einstellungen & Barrierefreiheit",
@@ -1044,7 +1044,7 @@ const STRINGS: Dictionary = {
 		"BTN_SETTINGS": "⚙  सेटिंग्स और ध्वनि",
 		"DAILY_STREAK": "🌿 शांत उद्यान • दैनिक स्ट्रीक: %d दिन",
 		"DAILY_STREAK_ZERO": "🌿 शांत उद्यान",
-		"VERSION": "Zen Mahjong v1.1.0",
+		"VERSION": "Zen Mahjong v1.1.1",
 
 		# Settings
 		"SETTINGS_TITLE": "सेटिंग्स और सुगमता",

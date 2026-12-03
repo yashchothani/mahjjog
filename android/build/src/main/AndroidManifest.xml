@@ -33,7 +33,7 @@
         <!-- Google AdMob Application ID -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-9589033992148693~2059659809" />
+            android:value="ca-app-pub-8300608634720564~9088388960" />
         <profileable
             android:shell="true"
             android:enabled="true"

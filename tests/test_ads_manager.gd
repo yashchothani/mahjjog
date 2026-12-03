@@ -11,13 +11,17 @@ static func run_tests(context: Object) -> void:
 	var tree: SceneTree = context if context is SceneTree else (context.get_tree() if context.has_method("get_tree") else null)
 	var ads: Node = tree.root.get_node_or_null("AdsManager") if tree else null
 	assert(ads != null, "AdsManager singleton must exist in root tree")
+	var sm: Node = tree.root.get_node_or_null("SaveManager") if tree else null
+	if sm and sm.has_method("set_ads_removed"):
+		sm.set_ads_removed(false)
+	ads.mock_offline = false
 	
 	# Test 1: Ad Unit IDs validation
 	print("[AD TEST 1] Verifying AdMob Unit IDs...")
-	assert(ads.PROD_APP_ID == "ca-app-pub-9589033992148693~2059659809", "Production App ID mismatch")
-	assert(ads.PROD_BANNER_ID == "ca-app-pub-9589033992148693/4323391294", "Production Banner ID mismatch")
-	assert(ads.PROD_INTERSTITIAL_ID == "ca-app-pub-9589033992148693/5093547480", "Production Interstitial ID mismatch")
-	assert(ads.PROD_REWARDED_ID == "ca-app-pub-9589033992148693/7781748017", "Production Rewarded ID mismatch")
+	assert(ads.PROD_APP_ID == "ca-app-pub-8300608634720564~9088388960", "Production App ID mismatch")
+	assert(ads.PROD_BANNER_ID == "ca-app-pub-8300608634720564/2044915571", "Production Banner ID mismatch")
+	assert(ads.PROD_INTERSTITIAL_ID == "ca-app-pub-8300608634720564/7979768530", "Production Interstitial ID mismatch")
+	assert(ads.PROD_REWARDED_ID == "ca-app-pub-8300608634720564/1661772191", "Production Rewarded ID mismatch")
 	print("  -> Production IDs validated successfully!")
 	
 	# Test 2: Debug vs Release ID resolution

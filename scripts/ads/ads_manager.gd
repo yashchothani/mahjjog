@@ -18,10 +18,10 @@ signal rewarded_unavailable(reason: String)
 signal rewarded_closed
 
 # Production AdMob IDs
-const PROD_APP_ID: String = "ca-app-pub-9589033992148693~2059659809"
-const PROD_BANNER_ID: String = "ca-app-pub-9589033992148693/4323391294"
-const PROD_INTERSTITIAL_ID: String = "ca-app-pub-9589033992148693/5093547480"
-const PROD_REWARDED_ID: String = "ca-app-pub-9589033992148693/7781748017"
+const PROD_APP_ID: String = "ca-app-pub-8300608634720564~9088388960"
+const PROD_BANNER_ID: String = "ca-app-pub-8300608634720564/2044915571"
+const PROD_INTERSTITIAL_ID: String = "ca-app-pub-8300608634720564/7979768530"
+const PROD_REWARDED_ID: String = "ca-app-pub-8300608634720564/1661772191"
 
 # Official Google Android Test Ad Unit IDs (protects against accidental invalid traffic during dev)
 const TEST_BANNER_ID: String = "ca-app-pub-3940256099942544/6300978111"
