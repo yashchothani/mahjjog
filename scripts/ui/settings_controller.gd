@@ -324,7 +324,7 @@ func _on_feedback_pressed() -> void:
 	if pm and pm.has_method("open_feedback_email"):
 		pm.open_feedback_email()
 	else:
-		OS.shell_open("mailto:support@zenmahjong.game?subject=Zen%20Mahjong%20Feedback")
+		OS.shell_open("mailto:yashchothani10@gmail.com?subject=Zen%20Mahjong%20Feedback")
 
 func _on_profile_saved() -> void:
 	_update_profile_preview()

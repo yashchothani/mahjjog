@@ -44,7 +44,7 @@ dependencies {
     implementation "androidx.documentfile:documentfile:$versions.documentfileVersion"
     implementation 'com.google.android.gms:play-services-ads:23.6.0'
     implementation 'com.google.android.play:review:2.0.2'
-    implementation 'com.android.billingclient:billing:7.1.1'
+    implementation 'com.android.billingclient:billing:8.0.0'
 
     if (rootProject.findProject(":lib")) {
         implementation project(":lib")

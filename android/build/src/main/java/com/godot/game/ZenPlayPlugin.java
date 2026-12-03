@@ -28,6 +28,7 @@ import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.PurchasesUpdatedListener;
 import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryProductDetailsResult;
 import com.android.billingclient.api.QueryPurchasesParams;
 import com.google.android.gms.tasks.Task;
 import com.google.android.play.core.review.ReviewInfo;
@@ -242,7 +243,10 @@ public class ZenPlayPlugin extends GodotPlugin implements PurchasesUpdatedListen
 				.setProductList(Collections.singletonList(product))
 				.build();
 
-		billingClient.queryProductDetailsAsync(params, (billingResult, productDetailsList) -> {
+		billingClient.queryProductDetailsAsync(params, (billingResult, queryProductDetailsResult) -> {
+			List<ProductDetails> productDetailsList = queryProductDetailsResult != null
+					? queryProductDetailsResult.getProductDetailsList()
+					: null;
 			if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK
 					&& productDetailsList != null && !productDetailsList.isEmpty()) {
 				removeAdsProductDetails = productDetailsList.get(0);

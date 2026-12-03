@@ -11,7 +11,7 @@ signal in_app_review_requested
 signal share_completed(text: String)
 
 const PLAY_STORE_URL: String = "https://play.google.com/store/apps/details?id=com.zenmahjong.game"
-const FEEDBACK_EMAIL: String = "support@zenmahjong.game"
+const FEEDBACK_EMAIL: String = "yashchothani10@gmail.com"
 const DEFAULT_REMOVE_ADS_PRICE: String = "$2.99"
 
 var is_plugin_available: bool = false
