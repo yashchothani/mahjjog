@@ -1,18 +1,20 @@
 extends Node
 
 ## AdsManager - Centralized Google AdMob controller for Zen Mahjong.
-## Integrates Banner, Interstitial, and Rewarded Ads with native Android plugin support
-## and safe desktop / test mock fallbacks.
+## Integrates Banner, Interstitial, and Rewarded Ads with native Android plugin support,
+## Remove Ads IAP suppression, online verification for rewarded ads, and safe desktop/test fallbacks.
 
 signal initialization_complete
 signal banner_loaded
 signal banner_failed(error_code: int)
+signal banner_visibility_changed(visible: bool, height_px: int)
 signal interstitial_loaded
 signal interstitial_failed(error_code: int)
 signal interstitial_closed
 signal rewarded_loaded
 signal rewarded_failed(error_code: int)
 signal rewarded_earned(reward_type: String, amount: int)
+signal rewarded_unavailable(reason: String)
 signal rewarded_closed
 
 # Production AdMob IDs
@@ -31,18 +33,47 @@ const TEST_REWARDED_ID: String = "ca-app-pub-3940256099942544/5224354917"
 
 var is_plugin_available: bool = false
 var _plugin: Object = null
+var _is_banner_loaded: bool = false
+var _is_banner_visible: bool = false
+var _banner_requested_visible: bool = false
+
+# Test hook: simulate offline state in unit tests without needing Android
+var mock_offline: bool = false
 
 # Interstitial pacing: show interstitial ad every 3 cleared levels
 var levels_cleared_since_last_ad: int = 0
 const INTERSTITIAL_FREQUENCY: int = 3
 
 var _pending_reward_callback: Callable = Callable()
+var _pending_reward_type: String = "Hints"
+var _pending_reward_amount: int = 3
 
 func _ready() -> void:
 	_init_plugin()
+	var sm = get_node_or_null("/root/SaveManager")
+	if sm and sm.has_signal("ads_removed_changed"):
+		if not sm.ads_removed_changed.is_connected(_on_ads_removed_changed):
+			sm.ads_removed_changed.connect(_on_ads_removed_changed)
 
 func _use_test_ids() -> bool:
 	return force_test_ads or OS.is_debug_build()
+
+func is_ads_removed() -> bool:
+	var sm = get_node_or_null("/root/SaveManager")
+	if sm and sm.has_method("is_ads_removed"):
+		return sm.is_ads_removed()
+	return false
+
+func is_online() -> bool:
+	if mock_offline:
+		return false
+	if is_plugin_available and _plugin and _plugin.has_method("isNetworkAvailable"):
+		return bool(_plugin.isNetworkAvailable())
+	if Engine.has_singleton("ZenPlayPlugin"):
+		var play_plugin = Engine.get_singleton("ZenPlayPlugin")
+		if play_plugin and play_plugin.has_method("isOnline"):
+			return bool(play_plugin.isOnline())
+	return true
 
 func get_banner_ad_unit_id() -> String:
 	return TEST_BANNER_ID if _use_test_ids() else PROD_BANNER_ID
@@ -85,42 +116,94 @@ func _init_plugin() -> void:
 	else:
 		is_plugin_available = false
 		print("[AdsManager] Running in Desktop/Mock mode (AdMobPlugin not present on this platform)")
-		# Preload mock state
 		emit_signal.call_deferred("initialization_complete")
 
 func _on_native_init_complete() -> void:
 	print("[AdsManager] Native AdMob initialized. Preloading ads...")
 	initialization_complete.emit()
-	load_interstitial()
+	if not is_ads_removed():
+		load_banner(false)
+		load_interstitial()
 	load_rewarded()
+
+func _on_ads_removed_changed(removed: bool) -> void:
+	if removed:
+		hide_banner()
+		if is_plugin_available and _plugin and _plugin.has_method("destroyBanner"):
+			_plugin.destroyBanner()
+		_is_banner_loaded = false
+		_is_banner_visible = false
+		banner_visibility_changed.emit(false, 0)
 
 # ==============================================================================
 #                               BANNER ADS
 # ==============================================================================
 
+func get_banner_height_px() -> int:
+	if not _is_banner_visible or is_ads_removed():
+		return 0
+	if is_plugin_available and _plugin and _plugin.has_method("getBannerHeightPx"):
+		return int(_plugin.getBannerHeightPx())
+	return 50 if _is_banner_visible else 0
+
 func load_banner(on_top: bool = false) -> void:
+	if is_ads_removed():
+		return
 	if is_plugin_available and _plugin:
+		if not is_online():
+			return
 		_plugin.loadBanner(get_banner_ad_unit_id(), on_top)
 	else:
 		print("[AdsManager MOCK] load_banner (top=%s)" % on_top)
+		_is_banner_loaded = true
 		banner_loaded.emit()
 
+func ensure_banner_visible(on_top: bool = false) -> void:
+	if is_ads_removed():
+		hide_banner()
+		return
+	_banner_requested_visible = true
+	if not _is_banner_loaded:
+		load_banner(on_top)
+	show_banner()
+
 func show_banner() -> void:
+	if is_ads_removed():
+		return
+	_banner_requested_visible = true
+	_is_banner_visible = true
 	if is_plugin_available and _plugin:
 		_plugin.showBanner()
 	else:
 		print("[AdsManager MOCK] show_banner")
+	banner_visibility_changed.emit(true, get_banner_height_px())
 
 func hide_banner() -> void:
+	_banner_requested_visible = false
+	_is_banner_visible = false
 	if is_plugin_available and _plugin:
 		_plugin.hideBanner()
 	else:
 		print("[AdsManager MOCK] hide_banner")
+	banner_visibility_changed.emit(false, 0)
 
 func _on_native_banner_loaded() -> void:
+	_is_banner_loaded = true
+	if is_ads_removed() or not _banner_requested_visible:
+		if is_plugin_available and _plugin:
+			_plugin.hideBanner()
+		_is_banner_visible = false
+	else:
+		if is_plugin_available and _plugin:
+			_plugin.showBanner()
+		_is_banner_visible = true
+		banner_visibility_changed.emit(true, get_banner_height_px())
 	banner_loaded.emit()
 
 func _on_native_banner_failed(err_code: int) -> void:
+	_is_banner_loaded = false
+	_is_banner_visible = false
+	banner_visibility_changed.emit(false, 0)
 	banner_failed.emit(err_code)
 
 # ==============================================================================
@@ -128,18 +211,27 @@ func _on_native_banner_failed(err_code: int) -> void:
 # ==============================================================================
 
 func load_interstitial() -> void:
+	if is_ads_removed():
+		return
 	if is_plugin_available and _plugin:
+		if not is_online():
+			return
 		_plugin.loadInterstitial(get_interstitial_ad_unit_id())
 	else:
 		print("[AdsManager MOCK] load_interstitial")
 		interstitial_loaded.emit()
 
 func is_interstitial_ready() -> bool:
+	if is_ads_removed():
+		return false
 	if is_plugin_available and _plugin:
 		return _plugin.isInterstitialLoaded()
 	return true
 
 func show_interstitial() -> void:
+	if is_ads_removed():
+		interstitial_closed.emit()
+		return
 	if is_plugin_available and _plugin:
 		if _plugin.isInterstitialLoaded():
 			_plugin.showInterstitial()
@@ -152,6 +244,8 @@ func show_interstitial() -> void:
 		interstitial_closed.emit()
 
 func record_level_cleared_for_ads() -> void:
+	if is_ads_removed():
+		return
 	levels_cleared_since_last_ad += 1
 	if levels_cleared_since_last_ad >= INTERSTITIAL_FREQUENCY:
 		levels_cleared_since_last_ad = 0
@@ -173,30 +267,52 @@ func _on_native_interstitial_dismissed() -> void:
 
 func load_rewarded() -> void:
 	if is_plugin_available and _plugin:
+		if not is_online():
+			return
 		_plugin.loadRewarded(get_rewarded_ad_unit_id())
 	else:
 		print("[AdsManager MOCK] load_rewarded")
 		rewarded_loaded.emit()
 
 func is_rewarded_ready() -> bool:
+	if not is_online():
+		return false
 	if is_plugin_available and _plugin:
 		return _plugin.isRewardedLoaded()
 	return true
 
-func show_rewarded_for_hints(reward_callback: Callable = Callable()) -> void:
+## Shows a rewarded video ad for hints (+3 hints).
+## Fixes offline/no-fill loophole: NEVER grants free rewards when offline or when no native ad is loaded!
+func show_rewarded_for_hints(reward_callback: Callable = Callable(), unavailable_callback: Callable = Callable()) -> void:
+	show_rewarded_ad("Hints", 3, reward_callback, unavailable_callback)
+
+## Generalized rewarded video ad entry point (Hints, Shuffles, Theme Unlocks).
+func show_rewarded_ad(reward_type: String, amount: int, reward_callback: Callable = Callable(), unavailable_callback: Callable = Callable()) -> void:
+	# Strictly require internet connection before granting rewarded video bonuses
+	if not is_online():
+		print("[AdsManager] Rewarded ad blocked: device is offline")
+		rewarded_unavailable.emit("offline")
+		if unavailable_callback.is_valid():
+			unavailable_callback.call("offline")
+		return
+
 	_pending_reward_callback = reward_callback
+	_pending_reward_type = reward_type
+	_pending_reward_amount = amount
+
 	if is_plugin_available and _plugin:
 		if _plugin.isRewardedLoaded():
 			_plugin.showRewarded()
 		else:
-			print("[AdsManager] Rewarded ad not loaded yet, attempting reload...")
+			print("[AdsManager] Rewarded ad not loaded yet, requesting reload (no free fallback)...")
+			_pending_reward_callback = Callable()
 			load_rewarded()
-			# If ad is unavailable, fallback nicely so player isn't stuck
-			_on_native_rewarded_earned("Hints", 3)
-			_on_native_rewarded_dismissed()
+			rewarded_unavailable.emit("loading")
+			if unavailable_callback.is_valid():
+				unavailable_callback.call("loading")
 	else:
 		print("[AdsManager MOCK] Simulating rewarded video ad completion...")
-		_on_native_rewarded_earned("Hints", 3)
+		_on_native_rewarded_earned(reward_type, amount)
 		_on_native_rewarded_dismissed()
 
 func _on_native_rewarded_loaded() -> void:
@@ -206,10 +322,12 @@ func _on_native_rewarded_failed(err_code: int) -> void:
 	rewarded_failed.emit(err_code)
 
 func _on_native_rewarded_earned(reward_type: String, amount: int) -> void:
-	print("[AdsManager] Reward granted: %d %s" % [amount, reward_type])
-	rewarded_earned.emit(reward_type, amount)
+	var final_type = _pending_reward_type if not _pending_reward_type.is_empty() else reward_type
+	var final_amount = _pending_reward_amount if _pending_reward_amount > 0 else amount
+	print("[AdsManager] Reward granted: %d %s" % [final_amount, final_type])
+	rewarded_earned.emit(final_type, final_amount)
 	if _pending_reward_callback.is_valid():
-		_pending_reward_callback.call(reward_type, amount)
+		_pending_reward_callback.call(final_type, final_amount)
 		_pending_reward_callback = Callable()
 
 func _on_native_rewarded_dismissed() -> void:

@@ -110,6 +110,7 @@ public class GodotApp extends GodotActivity {
 			result.addAll(hostPlugins);
 		}
 		result.add(new AdMobPlugin(godot));
+		result.add(new ZenPlayPlugin(godot));
 		return result;
 	}
 

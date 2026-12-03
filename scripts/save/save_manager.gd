@@ -1,12 +1,15 @@
 extends Node
 
-## Manages local persistence for settings, level progress, stars, and daily streaks.
+## Manages local persistence for settings, level progress, themes, stars, daily streaks,
+## monthly daily challenge calendar, Remove Ads entitlement, and review prompt cooldowns.
 
 const SAVE_PATH = "user://zen_mahjong_save.json"
-const SAVE_VERSION = 1
+const SAVE_VERSION = 2
 
 signal settings_changed
 signal progress_updated
+signal theme_changed(theme_id: String)
+signal ads_removed_changed(is_removed: bool)
 
 var settings = {
 	"language": "en",
@@ -17,7 +20,11 @@ var settings = {
 	"haptics_enabled": true,
 	"reduced_motion": false,
 	"dim_blocked_tiles": true,
-	"highlight_free_tiles": false
+	"highlight_free_tiles": false,
+	"large_tiles_mode": false,
+	"auto_zoom_enabled": true,
+	"zen_mode_hide_timer": false,
+	"daily_reminder_enabled": false
 }
 
 var progress = {
@@ -29,6 +36,7 @@ var progress = {
 	"daily_streak": 0,
 	"last_daily_date": "",
 	"daily_completed_today": false,
+	"daily_completed_dates": [], # Array of "YYYY-MM-DD" strings for Monthly Trophy Calendar
 	"hints_remaining": 5,
 	"shuffles_remaining": 3,
 	"tutorial_completed": false,
@@ -37,8 +45,95 @@ var progress = {
 	"avatar_frame": "gold",
 	"streak_claimed_days": [],
 	"last_streak_claimed_date": "",
-	"milestone_chests_opened": 0
+	"milestone_chests_opened": 0,
+	"ads_removed": false,
+	"review_prompt_count": 0,
+	"last_review_prompt_date": "",
+	"best_combo": 0,
+	"endless_highest_level": 80
 }
+
+# --- ZEN THEME CATALOG ---
+const THEME_DEFS = [
+	{
+		"id": "jade",
+		"name": "Jade Garden",
+		"icon": "🌿",
+		"unlock_level": 1,
+		"bg_tint": Color(1.0, 1.0, 1.0, 1.0),
+		"vignette_color": Color(0.04, 0.10, 0.07, 0.35),
+		"tile_bevel": Color(0.10, 0.20, 0.15, 1.0),
+		"tile_face": Color(0.98, 0.96, 0.92, 1.0),
+		"tile_border": Color(0.85, 0.78, 0.65, 1.0),
+		"accent": Color(0.85, 0.72, 0.35, 1.0),
+		"swatch": Color(0.14, 0.38, 0.25, 1.0)
+	},
+	{
+		"id": "sakura",
+		"name": "Sakura Blossom",
+		"icon": "🌸",
+		"unlock_level": 5,
+		"bg_tint": Color(1.0, 0.84, 0.90, 1.0),
+		"vignette_color": Color(0.24, 0.07, 0.14, 0.42),
+		"tile_bevel": Color(0.45, 0.18, 0.28, 1.0),
+		"tile_face": Color(1.0, 0.96, 0.97, 1.0),
+		"tile_border": Color(0.92, 0.68, 0.76, 1.0),
+		"accent": Color(0.98, 0.72, 0.82, 1.0),
+		"swatch": Color(0.78, 0.36, 0.52, 1.0)
+	},
+	{
+		"id": "bamboo",
+		"name": "Bamboo Rain",
+		"icon": "🎋",
+		"unlock_level": 10,
+		"bg_tint": Color(0.82, 1.0, 0.86, 1.0),
+		"vignette_color": Color(0.03, 0.16, 0.12, 0.42),
+		"tile_bevel": Color(0.12, 0.34, 0.18, 1.0),
+		"tile_face": Color(0.96, 0.99, 0.94, 1.0),
+		"tile_border": Color(0.58, 0.80, 0.62, 1.0),
+		"accent": Color(0.50, 0.92, 0.62, 1.0),
+		"swatch": Color(0.20, 0.54, 0.30, 1.0)
+	},
+	{
+		"id": "sunset",
+		"name": "Sunset Temple",
+		"icon": "🌅",
+		"unlock_level": 20,
+		"bg_tint": Color(1.0, 0.86, 0.74, 1.0),
+		"vignette_color": Color(0.25, 0.10, 0.05, 0.44),
+		"tile_bevel": Color(0.44, 0.20, 0.10, 1.0),
+		"tile_face": Color(1.0, 0.96, 0.90, 1.0),
+		"tile_border": Color(0.92, 0.66, 0.40, 1.0),
+		"accent": Color(0.98, 0.75, 0.38, 1.0),
+		"swatch": Color(0.76, 0.38, 0.18, 1.0)
+	},
+	{
+		"id": "koi",
+		"name": "Golden Koi Pond",
+		"icon": "🎏",
+		"unlock_level": 35,
+		"bg_tint": Color(0.78, 0.92, 1.0, 1.0),
+		"vignette_color": Color(0.04, 0.12, 0.24, 0.45),
+		"tile_bevel": Color(0.10, 0.26, 0.44, 1.0),
+		"tile_face": Color(0.96, 0.98, 1.0, 1.0),
+		"tile_border": Color(0.55, 0.76, 0.92, 1.0),
+		"accent": Color(0.96, 0.78, 0.32, 1.0),
+		"swatch": Color(0.16, 0.44, 0.68, 1.0)
+	},
+	{
+		"id": "midnight",
+		"name": "Midnight Sanctuary",
+		"icon": "🌙",
+		"unlock_level": 50,
+		"bg_tint": Color(0.68, 0.72, 0.90, 1.0),
+		"vignette_color": Color(0.05, 0.05, 0.16, 0.58),
+		"tile_bevel": Color(0.16, 0.14, 0.32, 1.0),
+		"tile_face": Color(0.95, 0.94, 0.98, 1.0),
+		"tile_border": Color(0.74, 0.68, 0.90, 1.0),
+		"accent": Color(0.84, 0.76, 0.98, 1.0),
+		"swatch": Color(0.24, 0.22, 0.48, 1.0)
+	}
+]
 
 func _init() -> void:
 	load_save_data()
@@ -56,7 +151,11 @@ func reset_to_defaults() -> void:
 		"haptics_enabled": true,
 		"reduced_motion": false,
 		"dim_blocked_tiles": true,
-		"highlight_free_tiles": false
+		"highlight_free_tiles": false,
+		"large_tiles_mode": false,
+		"auto_zoom_enabled": true,
+		"zen_mode_hide_timer": false,
+		"daily_reminder_enabled": false
 	}
 	progress = {
 		"current_level": 1,
@@ -67,6 +166,7 @@ func reset_to_defaults() -> void:
 		"daily_streak": 0,
 		"last_daily_date": "",
 		"daily_completed_today": false,
+		"daily_completed_dates": [],
 		"hints_remaining": 5,
 		"shuffles_remaining": 3,
 		"tutorial_completed": false,
@@ -75,7 +175,12 @@ func reset_to_defaults() -> void:
 		"avatar_frame": "gold",
 		"streak_claimed_days": [],
 		"last_streak_claimed_date": "",
-		"milestone_chests_opened": 0
+		"milestone_chests_opened": 0,
+		"ads_removed": false,
+		"review_prompt_count": 0,
+		"last_review_prompt_date": "",
+		"best_combo": 0,
+		"endless_highest_level": 80
 	}
 	save_data()
 	progress_updated.emit()
@@ -146,7 +251,10 @@ func record_level_completion(level_id: int, time_seconds: float, moves_count: in
 	var next_level = level_id + 1
 	if next_level > progress["max_unlocked_level"]:
 		progress["max_unlocked_level"] = next_level
+	if level_id >= 80 and next_level > int(progress.get("endless_highest_level", 80)):
+		progress["endless_highest_level"] = next_level
 		
+	check_level_theme_unlocks(next_level)
 	save_data()
 	progress_updated.emit()
 
@@ -164,6 +272,104 @@ func set_setting(key: String, value) -> void:
 
 func get_setting(key: String, default_val = null):
 	return settings.get(key, default_val)
+
+# --- ZEN THEMES ---
+
+func get_active_theme_id() -> String:
+	return str(progress.get("selected_theme", "jade"))
+
+func get_theme_def(theme_id: String) -> Dictionary:
+	for td in THEME_DEFS:
+		if td["id"] == theme_id:
+			return td
+	return THEME_DEFS[0]
+
+func get_active_theme_def() -> Dictionary:
+	return get_theme_def(get_active_theme_id())
+
+func is_theme_unlocked(theme_id: String) -> bool:
+	if theme_id == "jade":
+		return true
+	var unlocked = progress.get("unlocked_themes", ["jade"])
+	if typeof(unlocked) == TYPE_ARRAY and unlocked.has(theme_id):
+		return true
+	var td = get_theme_def(theme_id)
+	return int(progress.get("max_unlocked_level", 1)) >= int(td.get("unlock_level", 999))
+
+func unlock_theme(theme_id: String) -> void:
+	var unlocked = progress.get("unlocked_themes", ["jade"])
+	if typeof(unlocked) != TYPE_ARRAY:
+		unlocked = ["jade"]
+	if not unlocked.has(theme_id):
+		unlocked.append(theme_id)
+		progress["unlocked_themes"] = unlocked
+		save_data()
+		progress_updated.emit()
+
+func check_level_theme_unlocks(max_lvl: int) -> Array[String]:
+	var newly_unlocked: Array[String] = []
+	var unlocked = progress.get("unlocked_themes", ["jade"])
+	if typeof(unlocked) != TYPE_ARRAY:
+		unlocked = ["jade"]
+	for td in THEME_DEFS:
+		var tid: String = td["id"]
+		if max_lvl >= int(td["unlock_level"]) and not unlocked.has(tid):
+			unlocked.append(tid)
+			newly_unlocked.append(tid)
+	progress["unlocked_themes"] = unlocked
+	return newly_unlocked
+
+func select_theme(theme_id: String) -> bool:
+	if not is_theme_unlocked(theme_id):
+		return false
+	progress["selected_theme"] = theme_id
+	save_data()
+	progress_updated.emit()
+	theme_changed.emit(theme_id)
+	return true
+
+# --- REMOVE ADS IAP ENTITLEMENT ---
+
+func is_ads_removed() -> bool:
+	return bool(progress.get("ads_removed", false))
+
+func set_ads_removed(removed: bool) -> void:
+	if bool(progress.get("ads_removed", false)) == removed:
+		return
+	progress["ads_removed"] = removed
+	save_data()
+	progress_updated.emit()
+	ads_removed_changed.emit(removed)
+
+# --- IN-APP REVIEW COOLDOWN ---
+
+func can_prompt_in_app_review() -> bool:
+	var prompt_count = int(progress.get("review_prompt_count", 0))
+	if prompt_count >= 3:
+		return false
+	var last_date = str(progress.get("last_review_prompt_date", ""))
+	var today = Time.get_date_string_from_system()
+	if last_date == today:
+		return false
+	return true
+
+func mark_in_app_review_prompted() -> void:
+	progress["review_prompt_count"] = int(progress.get("review_prompt_count", 0)) + 1
+	progress["last_review_prompt_date"] = Time.get_date_string_from_system()
+	save_data()
+
+# --- COMBO & ENDLESS STATS ---
+
+func record_combo(combo_val: int) -> void:
+	if combo_val > int(progress.get("best_combo", 0)):
+		progress["best_combo"] = combo_val
+		save_data()
+
+func get_best_combo() -> int:
+	return int(progress.get("best_combo", 0))
+
+func get_endless_next_level() -> int:
+	return max(81, int(progress.get("endless_highest_level", 81)))
 
 # --- PROFILE CUSTOMIZATION ---
 
@@ -223,7 +429,7 @@ func set_frame_id(val: int) -> void:
 	var idx = clampi(val, 0, FRAME_DEFS.size() - 1)
 	set_avatar_frame(FRAME_DEFS[idx]["id"])
 
-# --- DAILY STREAK ---
+# --- DAILY STREAK & MONTHLY TROPHY CALENDAR ---
 
 func get_daily_streak() -> int:
 	return int(progress.get("daily_streak", 0))
@@ -253,6 +459,8 @@ func claim_daily_streak() -> Dictionary:
 		var cycle_day = ((current_streak - 1) % 7) + 1
 		var bonus_hints = 5 if cycle_day == 7 else 2
 		progress["hints_remaining"] = int(progress.get("hints_remaining", 5)) + bonus_hints
+		if cycle_day == 7:
+			progress["shuffles_remaining"] = int(progress.get("shuffles_remaining", 3)) + 2
 		
 		var claimed_days = progress.get("streak_claimed_days", [])
 		if cycle_day == 1:
@@ -280,6 +488,84 @@ func claim_daily_streak() -> Dictionary:
 			"hints_awarded": 0,
 			"is_chest": (cycle_day == 7)
 		}
+
+func record_daily_challenge_completed(date_str: String = "") -> bool:
+	var target_date = date_str if not date_str.is_empty() else Time.get_date_string_from_system()
+	var dates = progress.get("daily_completed_dates", [])
+	if typeof(dates) != TYPE_ARRAY:
+		dates = []
+	var is_new = not dates.has(target_date)
+	if is_new:
+		dates.append(target_date)
+		progress["daily_completed_dates"] = dates
+		progress["last_daily_date"] = target_date
+		progress["daily_completed_today"] = true
+		progress["hints_remaining"] = int(progress.get("hints_remaining", 5)) + 2
+		save_data()
+		progress_updated.emit()
+	return is_new
+
+func is_daily_challenge_completed_on(date_str: String = "") -> bool:
+	var target_date = date_str if not date_str.is_empty() else Time.get_date_string_from_system()
+	var dates = progress.get("daily_completed_dates", [])
+	return typeof(dates) == TYPE_ARRAY and dates.has(target_date)
+
+func get_monthly_daily_stats(year: int = -1, month: int = -1) -> Dictionary:
+	var d = Time.get_date_dict_from_system()
+	var y = year if year > 0 else int(d.year)
+	var m = month if month > 0 else int(d.month)
+	var prefix = "%04d-%02d-" % [y, m]
+	var days_in_month = _get_days_in_month(y, m)
+	var completed_days: Array[int] = []
+	var dates = progress.get("daily_completed_dates", [])
+	if typeof(dates) == TYPE_ARRAY:
+		for s in dates:
+			var ds = str(s)
+			if ds.begins_with(prefix):
+				var parts = ds.split("-")
+				if parts.size() == 3:
+					var day_num = int(parts[2])
+					if day_num >= 1 and day_num <= days_in_month and not completed_days.has(day_num):
+						completed_days.append(day_num)
+	completed_days.sort()
+	var count = completed_days.size()
+	var trophy = "None"
+	var trophy_icon = "🌱"
+	var next_goal = 5
+	if count >= 25:
+		trophy = "Gold Zen Crown"
+		trophy_icon = "👑"
+		next_goal = days_in_month
+	elif count >= 15:
+		trophy = "Silver Lotus Crown"
+		trophy_icon = "🥈"
+		next_goal = 25
+	elif count >= 5:
+		trophy = "Bronze Jade Crown"
+		trophy_icon = "🥉"
+		next_goal = 15
+	return {
+		"year": y,
+		"month": m,
+		"days_in_month": days_in_month,
+		"completed_days": completed_days,
+		"completed_count": count,
+		"trophy": trophy,
+		"trophy_icon": trophy_icon,
+		"next_goal": next_goal
+	}
+
+func _get_days_in_month(year: int, month: int) -> int:
+	match month:
+		1, 3, 5, 7, 8, 10, 12:
+			return 31
+		4, 6, 9, 11:
+			return 30
+		2:
+			var is_leap = (year % 4 == 0 and year % 100 != 0) or (year % 400 == 0)
+			return 29 if is_leap else 28
+		_:
+			return 30
 
 # --- VICTORY PERCENTILE & MILESTONES ---
 

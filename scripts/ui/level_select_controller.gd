@@ -3,9 +3,11 @@ extends Control
 ## Controller for the Level Selection screen (Levels 1 to 80).
 ## Includes category tier filtering (Novice, Adept, Master, High-IQ Grandmaster) and rich button stats.
 
+@onready var background_rect: TextureRect = $Background
 @onready var grid_container: GridContainer = $ScrollContainer/Center/VBox/GridContainer
 @onready var back_btn: Button = $TopBar/HBox/BackBtn
 @onready var title_label: Label = $TopBar/HBox/Title
+@onready var endless_btn: Button = get_node_or_null("TopBar/HBox/EndlessBtn") as Button
 
 @onready var tier_btn_all: Button = $ScrollContainer/Center/VBox/TierBar/TierBtnAll
 @onready var tier_btn_novice: Button = $ScrollContainer/Center/VBox/TierBar/TierBtnNovice
@@ -48,6 +50,7 @@ func _lm() -> Node:
 
 func _ready() -> void:
 	_setup_tier_buttons()
+	_apply_active_theme()
 	_update_localized_headers()
 	_style_tier_tabs()
 	_populate_levels()
@@ -55,11 +58,31 @@ func _ready() -> void:
 	var am = _am()
 	if am and am.has_method("play_menu_music"):
 		am.play_menu_music()
+		
+	var ads = _get_autoload("AdsManager")
+	if ads and ads.has_method("ensure_banner_visible"):
+		ads.ensure_banner_visible(false)
 	
 	var lm = _lm()
 	if lm and lm.has_signal("language_changed"):
 		if not lm.language_changed.is_connected(_on_language_changed_signal):
 			lm.language_changed.connect(_on_language_changed_signal)
+
+func _apply_active_theme() -> void:
+	var sm = _sm()
+	if background_rect and sm and sm.has_method("get_active_theme_def"):
+		var td = sm.get_active_theme_def()
+		background_rect.modulate = td.get("bg_tint", Color(1, 1, 1, 1))
+
+func _on_endless_pressed() -> void:
+	var am = _am()
+	if am:
+		am.play_sfx("button_click")
+	var gm = _gm()
+	if gm and gm.has_method("start_endless_mode"):
+		gm.start_endless_mode()
+	elif gm:
+		gm.start_level(81)
 
 func _setup_tier_buttons() -> void:
 	var b_all = tier_btn_all if tier_btn_all != null else get_node_or_null("ScrollContainer/Center/VBox/TierBar/TierBtnAll") as Button

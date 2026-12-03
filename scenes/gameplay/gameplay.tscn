@@ -40,10 +40,10 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 shadow_color = Color(0, 0, 0, 0.6)
 shadow_size = 12
-content_margin_left = 30.0
-content_margin_top = 30.0
-content_margin_right = 30.0
-content_margin_bottom = 30.0
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
 bg_color = Color(0.12, 0.28, 0.2, 0.9)
@@ -59,6 +59,40 @@ corner_radius_bottom_left = 6
 content_margin_left = 16.0
 content_margin_top = 8.0
 content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_gold"]
+bg_color = Color(0.28, 0.22, 0.08, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.98, 0.86, 0.38, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 8
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast"]
+bg_color = Color(0.05, 0.14, 0.10, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.96, 0.84, 0.40, 0.85)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
 content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_percentile_card"]
@@ -131,7 +165,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
 
 [node name="HBox" type="HBoxContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 20
 
 [node name="PauseBtn" type="Button" parent="TopBar/HBox"]
 layout_mode = 2
@@ -145,6 +179,13 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
 theme_override_font_sizes/font_size = 20
 text = "Level 1: Mini Turtle"
+
+[node name="ComboLabel" type="Label" parent="TopBar/HBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.32, 1)
+theme_override_font_sizes/font_size = 18
+text = "✨ Flow x2!"
 
 [node name="PairsLabel" type="Label" parent="TopBar/HBox"]
 layout_mode = 2
@@ -163,6 +204,52 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
 theme_override_font_sizes/font_size = 18
 text = "00:00"
+
+[node name="AutoFinishBtn" type="Button" parent="."]
+visible = false
+z_index = 40
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -115.0
+offset_top = -114.0
+offset_right = 115.0
+offset_bottom = -74.0
+grow_horizontal = 2
+grow_vertical = 0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.82, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
+text = "✨ Auto-Finish Board"
+
+[node name="ToastPanel" type="PanelContainer" parent="."]
+visible = false
+z_index = 120
+z_as_relative = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -220.0
+offset_top = 64.0
+offset_right = 220.0
+offset_bottom = 104.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
+
+[node name="ToastLabel" type="Label" parent="ToastPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.80, 1)
+theme_override_font_sizes/font_size = 14
+text = "Zen notification"
+horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="BottomBar" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -275,28 +362,28 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -220.0
-offset_top = -240.0
+offset_top = -260.0
 offset_right = 220.0
-offset_bottom = 240.0
+offset_bottom = 260.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
 
 [node name="VBox" type="VBoxContainer" parent="Modals/VictoryModal"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Modals/VictoryModal/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 25
 text = "Tranquil Victory"
 horizontal_alignment = 1
 
 [node name="StarLabel" type="Label" parent="Modals/VictoryModal/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.1, 1)
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
 text = "★★★"
 horizontal_alignment = 1
 
@@ -375,6 +462,12 @@ layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "Next Level ➔"
 
+[node name="ShareBtn" type="Button" parent="Modals/VictoryModal/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.90, 0.55, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "📤 Share Result"
+
 [node name="ReplayBtn" type="Button" parent="Modals/VictoryModal/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
@@ -393,17 +486,17 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -170.0
-offset_top = -120.0
-offset_right = 170.0
-offset_bottom = 120.0
+offset_left = -180.0
+offset_top = -150.0
+offset_right = 180.0
+offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
 
 [node name="VBox" type="VBoxContainer" parent="Modals/NoMovesModal"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Modals/NoMovesModal/VBox"]
 layout_mode = 2
@@ -415,9 +508,15 @@ horizontal_alignment = 1
 [node name="Desc" type="Label" parent="Modals/NoMovesModal/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "No open matching pairs remain on the board. Undo your recent moves or restart the level to find the winning path!"
+text = "No open matching pairs remain on the board. Shuffle remaining tiles, undo recent moves, or restart!"
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="ShuffleModalBtn" type="Button" parent="Modals/NoMovesModal/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.90, 0.55, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "🔀 Shuffle Board (3)"
 
 [node name="UndoModalBtn" type="Button" parent="Modals/NoMovesModal/VBox"]
 layout_mode = 2
@@ -439,6 +538,7 @@ visible = false
 layout_mode = 1
 
 [connection signal="pressed" from="TopBar/HBox/PauseBtn" to="." method="_on_pause_pressed"]
+[connection signal="pressed" from="AutoFinishBtn" to="." method="_on_auto_finish_pressed"]
 [connection signal="pressed" from="BottomBar/HBox/UndoBtn" to="." method="_on_undo_pressed"]
 [connection signal="pressed" from="BottomBar/HBox/HintBtn" to="." method="_on_hint_pressed"]
 [connection signal="pressed" from="BottomBar/HBox/RestartBtn" to="." method="_on_restart_pressed"]
@@ -447,8 +547,10 @@ layout_mode = 1
 [connection signal="pressed" from="Modals/PauseModal/VBox/GuideBtn" to="." method="_on_guide_pressed"]
 [connection signal="pressed" from="Modals/PauseModal/VBox/MenuBtn" to="." method="_on_menu_pressed"]
 [connection signal="pressed" from="Modals/VictoryModal/VBox/NextLevelBtn" to="." method="_on_next_level_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/VBox/ShareBtn" to="." method="_on_share_result_pressed"]
 [connection signal="pressed" from="Modals/VictoryModal/VBox/ReplayBtn" to="." method="_on_restart_pressed"]
 [connection signal="pressed" from="Modals/VictoryModal/VBox/VicMenuBtn" to="." method="_on_menu_pressed"]
+[connection signal="pressed" from="Modals/NoMovesModal/VBox/ShuffleModalBtn" to="." method="_on_shuffle_pressed"]
 [connection signal="pressed" from="Modals/NoMovesModal/VBox/UndoModalBtn" to="." method="_on_undo_pressed"]
 [connection signal="pressed" from="Modals/NoMovesModal/VBox/RestartModalBtn" to="." method="_on_restart_pressed"]
 [connection signal="pressed" from="Modals/NoMovesModal/VBox/MenuModalBtn" to="." method="_on_menu_pressed"]

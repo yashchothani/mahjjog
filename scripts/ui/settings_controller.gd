@@ -1,8 +1,11 @@
 extends Control
 
 ## Controller for the Settings & Accessibility screen.
-## Includes player profile quick access, circular audio/haptic toggles, volume sliders, and language options.
+## Includes player profile quick access, audio/haptic toggles, Eye-Friendly Big Tiles,
+## Smart Auto-Zoom, Zen Mode (Hide Timer), Daily Streak Reminder, Zen Themes,
+## Remove Ads IAP + Restore, and Send Feedback support.
 
+@onready var background_rect: TextureRect = $Background
 @onready var title_label: Label = $CenterContainer/Panel/VBox/Header/Title
 @onready var close_top_btn: Button = $CenterContainer/Panel/VBox/Header/CloseTopBtn
 
@@ -23,12 +26,24 @@ extends Control
 @onready var language_option: OptionButton = $CenterContainer/Panel/VBox/LanguageBox/LanguageOption
 
 @onready var dim_check: CheckBox = $CenterContainer/Panel/VBox/AccessBox/DimCheck
+@onready var large_tiles_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/AccessBox/LargeTilesCheck") as CheckBox
+@onready var auto_zoom_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/AccessBox/AutoZoomCheck") as CheckBox
+@onready var zen_mode_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/AccessBox/ZenModeCheck") as CheckBox
 @onready var haptic_check: CheckBox = $CenterContainer/Panel/VBox/AccessBox/HapticCheck
 @onready var motion_check: CheckBox = $CenterContainer/Panel/VBox/AccessBox/MotionCheck
+@onready var reminder_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/AccessBox/ReminderCheck") as CheckBox
+
+@onready var themes_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/ActionRow/ThemesBtn") as Button
+@onready var remove_ads_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/ActionRow/RemoveAdsBtn") as Button
+@onready var restore_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/ActionRow/RestoreBtn") as Button
+@onready var feedback_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/ActionRow/FeedbackBtn") as Button
+@onready var status_label: Label = get_node_or_null("CenterContainer/Panel/VBox/StatusLabel") as Label
+
 @onready var privacy_btn: Button = $CenterContainer/Panel/VBox/PrivacyBtn
 @onready var back_btn: Button = $CenterContainer/Panel/VBox/BackBtn
 
 @onready var profile_modal: Control = $Modals/ProfileModal
+@onready var theme_modal: Control = get_node_or_null("Modals/ThemeModal") as Control
 
 var _languages_data: Array[Dictionary] = []
 var _is_initializing: bool = true
@@ -47,6 +62,9 @@ func _gm() -> Node:
 
 func _am() -> Node:
 	return _get_autoload("AudioManager")
+
+func _pm() -> Node:
+	return _get_autoload("PlatformManager")
 
 func _lm() -> Node:
 	var node = _get_autoload("LocalizationManager")
@@ -77,13 +95,19 @@ func _ready() -> void:
 		if m_sl: m_sl.value = sm.get_setting("music_volume", 0.8)
 		if s_sl: s_sl.value = sm.get_setting("sfx_volume", 1.0)
 		if d_ck: d_ck.button_pressed = sm.get_setting("dim_blocked_tiles", true)
+		if large_tiles_check: large_tiles_check.button_pressed = sm.get_setting("large_tiles_mode", false)
+		if auto_zoom_check: auto_zoom_check.button_pressed = sm.get_setting("auto_zoom_enabled", true)
+		if zen_mode_check: zen_mode_check.button_pressed = sm.get_setting("zen_mode_hide_timer", false)
 		if h_ck: h_ck.button_pressed = sm.get_setting("haptics_enabled", true)
 		if mo_ck: mo_ck.button_pressed = sm.get_setting("reduced_motion", false)
+		if reminder_check: reminder_check.button_pressed = sm.get_setting("daily_reminder_enabled", false)
 		
 	_setup_language_options()
+	_apply_active_theme()
 	_update_localized_texts()
 	_update_profile_preview()
 	_update_toggle_states()
+	_update_remove_ads_ui()
 	
 	var lm = _lm()
 	if lm and lm.has_signal("language_changed"):
@@ -94,11 +118,80 @@ func _ready() -> void:
 		if not profile_modal.profile_saved.is_connected(_on_profile_saved):
 			profile_modal.profile_saved.connect(_on_profile_saved)
 			
+	if theme_modal:
+		theme_modal.hide()
+		if theme_modal.has_signal("theme_selected") and not theme_modal.theme_selected.is_connected(_on_theme_changed):
+			theme_modal.theme_selected.connect(_on_theme_changed)
+			
+	var pm = _pm()
+	if pm:
+		if pm.has_signal("remove_ads_purchased") and not pm.remove_ads_purchased.is_connected(_update_remove_ads_ui):
+			pm.remove_ads_purchased.connect(_update_remove_ads_ui)
+		if pm.has_signal("remove_ads_price_updated") and not pm.remove_ads_price_updated.is_connected(_on_price_updated):
+			pm.remove_ads_price_updated.connect(_on_price_updated)
+		if pm.has_signal("billing_status_message") and not pm.billing_status_message.is_connected(_show_status):
+			pm.billing_status_message.connect(_show_status)
+			
 	var am = _am()
 	if am and am.has_method("play_menu_music") and am.get_current_music_track().is_empty():
 		am.play_menu_music()
 		
+	var ads = _get_autoload("AdsManager")
+	if ads and ads.has_method("ensure_banner_visible"):
+		ads.ensure_banner_visible(false)
+		
 	_is_initializing = false
+
+func _exit_tree() -> void:
+	var lm = _lm()
+	if lm and lm.has_signal("language_changed") and lm.language_changed.is_connected(_on_language_changed_signal):
+		lm.language_changed.disconnect(_on_language_changed_signal)
+	if profile_modal and profile_modal.has_signal("profile_saved") and profile_modal.profile_saved.is_connected(_on_profile_saved):
+		profile_modal.profile_saved.disconnect(_on_profile_saved)
+	if theme_modal and theme_modal.has_signal("theme_selected") and theme_modal.theme_selected.is_connected(_on_theme_changed):
+		theme_modal.theme_selected.disconnect(_on_theme_changed)
+	var pm = _pm()
+	if pm:
+		if pm.has_signal("remove_ads_purchased") and pm.remove_ads_purchased.is_connected(_update_remove_ads_ui):
+			pm.remove_ads_purchased.disconnect(_update_remove_ads_ui)
+		if pm.has_signal("remove_ads_price_updated") and pm.remove_ads_price_updated.is_connected(_on_price_updated):
+			pm.remove_ads_price_updated.disconnect(_on_price_updated)
+		if pm.has_signal("billing_status_message") and pm.billing_status_message.is_connected(_show_status):
+			pm.billing_status_message.disconnect(_show_status)
+
+func _apply_active_theme() -> void:
+	var sm = _sm()
+	if background_rect and sm and sm.has_method("get_active_theme_def"):
+		var td = sm.get_active_theme_def()
+		background_rect.modulate = td.get("bg_tint", Color(1, 1, 1, 1))
+
+func _on_theme_changed(_theme_id: String) -> void:
+	_apply_active_theme()
+
+func _on_price_updated(_price: String) -> void:
+	_update_remove_ads_ui()
+
+func _update_remove_ads_ui() -> void:
+	var sm = _sm()
+	var pm = _pm()
+	var lm = _lm()
+	var owned = sm.is_ads_removed() if (sm and sm.has_method("is_ads_removed")) else false
+	var price = pm.get_remove_ads_price() if (pm and pm.has_method("get_remove_ads_price")) else "$2.99"
+	if remove_ads_btn:
+		if owned:
+			remove_ads_btn.text = lm.get_text("BTN_ADS_REMOVED", "✓ Ads Removed") if lm else "✓ Ads Removed"
+			remove_ads_btn.disabled = true
+			remove_ads_btn.modulate = Color(0.65, 0.95, 0.72)
+		else:
+			var fmt = lm.get_text("BTN_REMOVE_ADS", "🚫 Remove Ads (%s)") if lm else "🚫 Remove Ads (%s)"
+			remove_ads_btn.text = fmt % price if "%s" in fmt else fmt
+			remove_ads_btn.disabled = false
+			remove_ads_btn.modulate = Color(1, 1, 1)
+
+func _show_status(msg: String) -> void:
+	if status_label:
+		status_label.text = msg
+		status_label.visible = true
 
 func _update_profile_preview() -> void:
 	var sm = _sm()
@@ -127,13 +220,6 @@ func _update_toggle_states() -> void:
 	if haptic_toggle_btn:
 		haptic_toggle_btn.text = "📴" if not haptic_on else "📳"
 		haptic_toggle_btn.modulate = Color(0.8, 0.4, 0.4) if not haptic_on else Color(1, 1, 1)
-
-func _exit_tree() -> void:
-	var lm = _lm()
-	if lm and lm.has_signal("language_changed") and lm.language_changed.is_connected(_on_language_changed_signal):
-		lm.language_changed.disconnect(_on_language_changed_signal)
-	if profile_modal and profile_modal.has_signal("profile_saved") and profile_modal.profile_saved.is_connected(_on_profile_saved):
-		profile_modal.profile_saved.disconnect(_on_profile_saved)
 
 func _setup_language_options() -> void:
 	var lang_opt = language_option if language_option != null else get_node_or_null("CenterContainer/Panel/VBox/LanguageBox/LanguageOption") as OptionButton
@@ -173,13 +259,22 @@ func _update_localized_texts() -> void:
 	if l_lbl: l_lbl.text = lm.get_text("LANGUAGE_LABEL", "Language")
 	
 	var d_ck = dim_check if dim_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/DimCheck") as CheckBox
-	if d_ck: d_ck.text = lm.get_text("DIM_BLOCKED", "Dim blocked tiles (visual assistance)")
+	if d_ck: d_ck.text = lm.get_text("DIM_BLOCKED", "Dim blocked tiles")
+	if large_tiles_check: large_tiles_check.text = lm.get_text("LARGE_TILES_MODE", "🔍 Large Tiles (Eye-Friendly)")
+	if auto_zoom_check: auto_zoom_check.text = lm.get_text("AUTO_ZOOM_MODE", "🔎 Smart Auto-Zoom")
+	if zen_mode_check: zen_mode_check.text = lm.get_text("ZEN_HIDE_TIMER", "🧘 Zen Mode (Hide Timer)")
+	if reminder_check: reminder_check.text = lm.get_text("DAILY_REMINDER", "🔔 Daily Streak Reminder (8 PM)")
 	
 	var h_ck = haptic_check if haptic_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/HapticCheck") as CheckBox
-	if h_ck: h_ck.text = lm.get_text("HAPTIC_FEEDBACK", "Enable haptic feedback on touch")
+	if h_ck: h_ck.text = lm.get_text("HAPTIC_FEEDBACK", "Enable haptic feedback")
 	
 	var mo_ck = motion_check if motion_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/MotionCheck") as CheckBox
-	if mo_ck: mo_ck.text = lm.get_text("REDUCED_MOTION", "Reduced motion (softer transitions)")
+	if mo_ck: mo_ck.text = lm.get_text("REDUCED_MOTION", "Reduced motion")
+	
+	if themes_btn: themes_btn.text = lm.get_text("BTN_THEMES", "🎨 Zen Themes")
+	if restore_btn: restore_btn.text = lm.get_text("BTN_RESTORE", "↻ Restore")
+	if feedback_btn: feedback_btn.text = lm.get_text("BTN_FEEDBACK", "💬 Send Feedback")
+	_update_remove_ads_ui()
 	
 	var p_btn = privacy_btn if privacy_btn != null else get_node_or_null("CenterContainer/Panel/VBox/PrivacyBtn") as Button
 	if p_btn: p_btn.text = lm.get_text("BTN_PRIVACY_POLICY", "📜  Privacy Policy")
@@ -199,6 +294,37 @@ func _on_edit_profile_pressed() -> void:
 	if profile_modal:
 		profile_modal.load_current_profile()
 		profile_modal.visible = true
+
+func _on_themes_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	if theme_modal:
+		if theme_modal.has_method("refresh_themes_ui"):
+			theme_modal.refresh_themes_ui()
+		theme_modal.visible = true
+
+func _on_remove_ads_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var pm = _pm()
+	if pm and pm.has_method("purchase_remove_ads"):
+		pm.purchase_remove_ads()
+
+func _on_restore_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var pm = _pm()
+	if pm and pm.has_method("restore_purchases"):
+		pm.restore_purchases()
+
+func _on_feedback_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var pm = _pm()
+	if pm and pm.has_method("open_feedback_email"):
+		pm.open_feedback_email()
+	else:
+		OS.shell_open("mailto:support@zenmahjong.game?subject=Zen%20Mahjong%20Feedback")
 
 func _on_profile_saved() -> void:
 	_update_profile_preview()
@@ -276,6 +402,30 @@ func _on_dim_check_toggled(toggled_on: bool) -> void:
 	var sm = _sm()
 	if sm: sm.set_setting("dim_blocked_tiles", toggled_on)
 
+func _on_large_tiles_toggled(toggled_on: bool) -> void:
+	if _is_initializing:
+		return
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var sm = _sm()
+	if sm: sm.set_setting("large_tiles_mode", toggled_on)
+
+func _on_auto_zoom_toggled(toggled_on: bool) -> void:
+	if _is_initializing:
+		return
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var sm = _sm()
+	if sm: sm.set_setting("auto_zoom_enabled", toggled_on)
+
+func _on_zen_mode_toggled(toggled_on: bool) -> void:
+	if _is_initializing:
+		return
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var sm = _sm()
+	if sm: sm.set_setting("zen_mode_hide_timer", toggled_on)
+
 func _on_haptic_check_toggled(toggled_on: bool) -> void:
 	if _is_initializing:
 		return
@@ -293,6 +443,19 @@ func _on_motion_check_toggled(toggled_on: bool) -> void:
 	if am: am.play_sfx("button_click")
 	var sm = _sm()
 	if sm: sm.set_setting("reduced_motion", toggled_on)
+
+func _on_reminder_toggled(toggled_on: bool) -> void:
+	if _is_initializing:
+		return
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var pm = _pm()
+	if pm and pm.has_method("set_daily_reminder"):
+		pm.set_daily_reminder(toggled_on, 20, 0)
+	else:
+		var sm = _sm()
+		if sm: sm.set_setting("daily_reminder_enabled", toggled_on)
+	_show_status("🔔 Daily Zen Reminder enabled (8:00 PM)" if toggled_on else "🔕 Daily Zen Reminder turned off")
 
 func _on_privacy_pressed() -> void:
 	var am = _am()

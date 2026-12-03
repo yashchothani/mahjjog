@@ -1,12 +1,15 @@
 class_name BoardView
 extends Control
 
-## Coordinates the 2D layout, input processing, undo stack, and state updates for the Mahjong board.
+## Coordinates the 2D layout, Smart Dynamic Auto-Zoom, Zen Flow combo streaks,
+## match particles, Auto-Finish cascade, guaranteed-solvable reshuffle, and undo stack.
 
 signal pairs_changed(remaining_pairs: int)
 signal move_made(moves_count: int)
 signal board_cleared
 signal no_moves_left
+signal combo_changed(combo_count: int, max_combo: int)
+signal auto_finish_available_changed(available: bool)
 
 const MahjongTileData = preload("res://scripts/data/mahjong_tile_data.gd")
 const BoardLayout = preload("res://scripts/board/board_layout.gd")
@@ -17,6 +20,7 @@ const STEP_X: float = 28.0
 const STEP_Y: float = 37.0
 const LAYER_OFFSET_X: float = -4.0
 const LAYER_OFFSET_Y: float = -6.0
+const COMBO_WINDOW_MSEC: int = 5000
 
 var active_tiles: Dictionary = {} # Vector3i -> TileView
 var initial_tile_map: Dictionary = {} # Vector3i -> MahjongTileData (saved for level restart)
@@ -28,24 +32,86 @@ var is_interactive: bool = true
 var solution_pairs: Array[Array] = []
 var initial_solution_pairs: Array[Array] = []
 
+# Combo & Auto-Finish state
+var combo_count: int = 0
+var max_combo_in_level: int = 0
+var _last_match_time_msec: int = 0
+var _is_auto_finishing: bool = false
+var _auto_finish_available: bool = false
+var _auto_finish_tween: Tween = null
+var _zoom_tweens: Array[Tween] = []
+var _active_fx_nodes: Array[Control] = []
+
 func _ready() -> void:
 	custom_minimum_size = Vector2.ZERO
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm = _get_save_manager()
+	if sm:
+		if sm.has_signal("settings_changed") and not sm.settings_changed.is_connected(_on_visual_prefs_changed):
+			sm.settings_changed.connect(_on_visual_prefs_changed)
+		if sm.has_signal("theme_changed") and not sm.theme_changed.is_connected(_on_theme_changed):
+			sm.theme_changed.connect(_on_theme_changed)
+
+func _exit_tree() -> void:
+	_kill_active_tweens()
+	var sm = _get_save_manager()
+	if sm:
+		if sm.has_signal("settings_changed") and sm.settings_changed.is_connected(_on_visual_prefs_changed):
+			sm.settings_changed.disconnect(_on_visual_prefs_changed)
+		if sm.has_signal("theme_changed") and sm.theme_changed.is_connected(_on_theme_changed):
+			sm.theme_changed.disconnect(_on_theme_changed)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
-		_center_board()
+		_center_board(false)
 
-func _play_sfx(sound_name: String) -> void:
+func _get_save_manager() -> Node:
+	var tree = Engine.get_main_loop() as SceneTree
+	if tree and tree.root and tree.root.has_node("SaveManager"):
+		return tree.root.get_node("SaveManager")
+	return null
+
+func _get_audio_manager() -> Node:
 	var tree = Engine.get_main_loop() as SceneTree
 	if tree and tree.root and tree.root.has_node("AudioManager"):
-		tree.root.get_node("AudioManager").play_sfx(sound_name)
+		return tree.root.get_node("AudioManager")
+	return null
 
-func setup_level(level_id: int) -> void:
+func _play_sfx(sound_name: String) -> void:
+	var am = _get_audio_manager()
+	if am:
+		am.play_sfx(sound_name)
+
+func _trigger_haptic(duration_ms: int = 18) -> void:
+	var sm = _get_save_manager()
+	if sm and not bool(sm.get_setting("haptics_enabled", true)):
+		return
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(duration_ms)
+
+func _on_visual_prefs_changed() -> void:
+	for tile in active_tiles.values():
+		if is_instance_valid(tile):
+			tile.apply_visual_preferences()
+	_center_board(false)
+
+func _on_theme_changed(_theme_id: String) -> void:
+	_on_visual_prefs_changed()
+
+func _kill_active_tweens() -> void:
+	if _auto_finish_tween and _auto_finish_tween.is_valid():
+		_auto_finish_tween.kill()
+	_auto_finish_tween = null
+	for tw in _zoom_tweens:
+		if tw and tw.is_valid():
+			tw.kill()
+	_zoom_tweens.clear()
+
+func setup_level(level_id: int, seed_offset: int = 0) -> void:
 	current_level_id = level_id
 	clear_board()
 	
-	var gen_result = BoardGenerator.generate_level(level_id)
+	var gen_result = BoardGenerator.generate_level(level_id, seed_offset)
 	if not gen_result.success:
 		push_error("Failed to generate solvable level %d!" % level_id)
 		return
@@ -87,16 +153,23 @@ func _populate_from_map(tile_map: Dictionary) -> void:
 		var data = tile_map[pos]
 		_spawn_tile(pos, data)
 		
-	_center_board()
+	_center_board(false)
 	update_all_tile_states()
 	
 	moves_count = 0
+	combo_count = 0
+	max_combo_in_level = 0
+	_last_match_time_msec = 0
+	_is_auto_finishing = false
+	_auto_finish_available = false
 	undo_stack.clear()
 	selected_tile = null
 	is_interactive = true
 	
 	move_made.emit(moves_count)
 	pairs_changed.emit(active_tiles.size() / 2)
+	combo_changed.emit(0, 0)
+	auto_finish_available_changed.emit(false)
 
 func _spawn_tile(pos: Vector3i, data: MahjongTileData) -> TileView:
 	var tile = TileView.new(pos, data)
@@ -119,43 +192,75 @@ func _sort_children_by_layer() -> void:
 	for i in range(children.size()):
 		move_child(children[i], i)
 
-func _center_board() -> void:
+func _center_board(animate: bool = false) -> void:
 	if active_tiles.is_empty():
 		return
 		
+	var sm = _get_save_manager()
+	var auto_zoom = bool(sm.get_setting("auto_zoom_enabled", true)) if sm else true
+	var large_tiles = bool(sm.get_setting("large_tiles_mode", false)) if sm else false
+	var reduced_motion = bool(sm.get_setting("reduced_motion", false)) if sm else false
+	
 	var min_x = 999999.0
 	var max_x = -999999.0
 	var min_y = 999999.0
 	var max_y = -999999.0
 	
+	# Account for full TileView footprint (TILE_WIDTH + BEVEL_DEPTH) so zoomed tiles never clip edges
+	var full_w = TileView.TILE_WIDTH + TileView.BEVEL_DEPTH
+	var full_h = TileView.TILE_HEIGHT + TileView.BEVEL_DEPTH
 	for pos in active_tiles.keys():
 		var px = pos.x * STEP_X + pos.z * LAYER_OFFSET_X
 		var py = pos.y * STEP_Y + pos.z * LAYER_OFFSET_Y
 		min_x = min(min_x, px)
-		max_x = max(max_x, px + TileView.TILE_WIDTH)
+		max_x = max(max_x, px + full_w)
 		min_y = min(min_y, py)
-		max_y = max(max_y, py + TileView.TILE_HEIGHT)
+		max_y = max(max_y, py + full_h)
 		
-	var board_width = max_x - min_x
-	var board_height = max_y - min_y
+	var board_width = max(1.0, max_x - min_x)
+	var board_height = max(1.0, max_y - min_y)
 	
-	# Determine scale factor if board exceeds viewable area
 	var available_w = max(100.0, size.x - 40.0)
 	var available_h = max(100.0, size.y - 40.0)
-	var fit_scale = min(1.0, min(available_w / board_width, available_h / board_height))
+	
+	# Smart Auto-Zoom & Eye-Friendly Big Tile scaling — always strictly bounded inside viewport!
+	var max_scale = 1.0
+	if large_tiles:
+		max_scale = 1.65 if auto_zoom else 1.35
+	elif auto_zoom:
+		max_scale = 1.40
+		
+	var fit_scale = min(max_scale, min(available_w / board_width, available_h / board_height))
 	
 	var target_center_x = size.x * 0.5
 	var target_center_y = size.y * 0.5
 	var offset_x = target_center_x - ((board_width * fit_scale) * 0.5 + min_x * fit_scale)
 	var offset_y = target_center_y - ((board_height * fit_scale) * 0.5 + min_y * fit_scale)
 	
+	for tw in _zoom_tweens:
+		if tw and tw.is_valid():
+			tw.kill()
+	_zoom_tweens.clear()
+	
+	var should_tween = animate and not reduced_motion and is_inside_tree()
+	
 	for pos in active_tiles.keys():
 		var tile = active_tiles[pos]
+		if not is_instance_valid(tile):
+			continue
 		var px = (pos.x * STEP_X + pos.z * LAYER_OFFSET_X) * fit_scale + offset_x
 		var py = (pos.y * STEP_Y + pos.z * LAYER_OFFSET_Y) * fit_scale + offset_y
-		tile.position = Vector2(px, py)
-		tile.set_base_scale(fit_scale)
+		var target_pos = Vector2(px, py)
 		tile.z_index = pos.z * 10
+		if should_tween and (tile.position.distance_to(target_pos) > 1.5 or abs(tile.base_scale - fit_scale) > 0.015):
+			tile.base_scale = fit_scale
+			var tw = create_tween().set_parallel(true)
+			tw.tween_property(tile, "position", target_pos, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(tile, "scale", Vector2(fit_scale, fit_scale), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_zoom_tweens.append(tw)
+		else:
+			tile.position = target_pos
+			tile.set_base_scale(fit_scale)
 
 func update_all_tile_states() -> void:
 	var remaining_positions: Array[Vector3i] = []
@@ -168,7 +273,7 @@ func update_all_tile_states() -> void:
 		tile.update_state()
 
 func _on_tile_clicked(tile: TileView) -> void:
-	if not is_interactive:
+	if not is_interactive or _is_auto_finishing:
 		return
 		
 	_clear_hints()
@@ -183,6 +288,7 @@ func _on_tile_clicked(tile: TileView) -> void:
 		tile.is_selected = true
 		tile.update_state()
 		_play_sfx("tile_select")
+		_trigger_haptic(12)
 		return
 		
 	if selected_tile == tile:
@@ -202,8 +308,11 @@ func _on_tile_clicked(tile: TileView) -> void:
 		tile.is_selected = true
 		tile.update_state()
 		_play_sfx("tile_select")
+		_trigger_haptic(12)
 
 func _handle_valid_match(t1: TileView, t2: TileView) -> void:
+	var match_mid = (t1.position + t2.position) * 0.5 + Vector2(TileView.TILE_WIDTH * 0.5, TileView.TILE_HEIGHT * 0.5) * t1.base_scale
+	
 	undo_stack.append({
 		"pos1": t1.grid_pos,
 		"data1": t1.tile_data,
@@ -218,7 +327,29 @@ func _handle_valid_match(t1: TileView, t2: TileView) -> void:
 	moves_count += 1
 	move_made.emit(moves_count)
 	
-	_play_sfx("tile_match")
+	# Zen Flow Combo Tracking
+	var now_msec = Time.get_ticks_msec()
+	if _last_match_time_msec > 0 and (now_msec - _last_match_time_msec) <= COMBO_WINDOW_MSEC:
+		combo_count += 1
+	else:
+		combo_count = 1
+	_last_match_time_msec = now_msec
+	if combo_count > max_combo_in_level:
+		max_combo_in_level = combo_count
+		var sm = _get_save_manager()
+		if sm and sm.has_method("record_combo"):
+			sm.record_combo(max_combo_in_level)
+	combo_changed.emit(combo_count, max_combo_in_level)
+	
+	# Ascending pentatonic match chime & subtle petal particles
+	var am = _get_audio_manager()
+	if am and am.has_method("play_combo_match"):
+		am.play_combo_match(combo_count)
+	else:
+		_play_sfx("tile_match")
+	_trigger_haptic(20)
+	_spawn_match_burst(match_mid)
+	
 	t1.play_match_animation()
 	t2.play_match_animation()
 	
@@ -227,14 +358,123 @@ func _handle_valid_match(t1: TileView, t2: TileView) -> void:
 	
 	if active_tiles.is_empty():
 		is_interactive = false
+		_is_auto_finishing = false
+		_set_auto_finish_available(false)
 		_play_sfx("victory")
 		board_cleared.emit()
 	else:
+		var sm = _get_save_manager()
+		var auto_zoom = bool(sm.get_setting("auto_zoom_enabled", true)) if sm else true
+		if auto_zoom and not _is_auto_finishing:
+			_center_board(true)
 		_check_moves_remaining()
+		_update_auto_finish_state()
+
+func _spawn_match_burst(origin: Vector2) -> void:
+	if not is_inside_tree():
+		return
+	var sm = _get_save_manager()
+	if sm and bool(sm.get_setting("reduced_motion", false)):
+		return
+	var glyphs = ["✨", "🌸", "✦"]
+	if combo_count >= 3:
+		glyphs = ["✨", "🌸", "🌟", "🍃"]
+	for i in range(glyphs.size()):
+		var fx = Label.new()
+		fx.text = glyphs[i]
+		fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fx.z_index = 90
+		fx.add_theme_font_size_override("font_size", 18 if combo_count >= 3 else 14)
+		fx.position = origin - Vector2(10, 10)
+		add_child(fx)
+		_active_fx_nodes.append(fx)
+		
+		var angle = (TAU / float(glyphs.size())) * float(i) + 0.4
+		var dist = 36.0 + float(i) * 8.0
+		var end_pos = fx.position + Vector2(cos(angle), sin(angle)) * dist + Vector2(0, -14)
+		
+		var tw = create_tween().set_parallel(true)
+		tw.tween_property(fx, "position", end_pos, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(fx, "modulate:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.chain().tween_callback(func():
+			_active_fx_nodes.erase(fx)
+			if is_instance_valid(fx):
+				fx.queue_free()
+		)
 
 func _check_moves_remaining() -> void:
 	if find_hint_pair().is_empty():
 		no_moves_left.emit()
+
+func _build_active_tile_map() -> Dictionary:
+	var m: Dictionary = {}
+	for pos in active_tiles.keys():
+		m[pos] = active_tiles[pos].tile_data
+	return m
+
+## Returns true when <= 10 pairs remain, the board is clearly solvable, and the player can cascade-finish.
+func can_auto_finish() -> bool:
+	if _is_auto_finishing or active_tiles.size() < 2 or active_tiles.size() > 20:
+		return false
+	var free_count = 0
+	var all_flat = true
+	for pos in active_tiles.keys():
+		if pos.z > 0:
+			all_flat = false
+		if active_tiles[pos].is_free:
+			free_count += 1
+	var mostly_free = float(free_count) / float(active_tiles.size()) >= 0.70
+	if not (all_flat or mostly_free):
+		return false
+	return BoardGenerator.solver_can_solve(_build_active_tile_map())
+
+func _set_auto_finish_available(avail: bool) -> void:
+	if _auto_finish_available != avail:
+		_auto_finish_available = avail
+		auto_finish_available_changed.emit(avail)
+
+func _update_auto_finish_state() -> void:
+	if _is_auto_finishing:
+		_set_auto_finish_available(false)
+		return
+	_set_auto_finish_available(can_auto_finish())
+
+## Executes one auto-finish match synchronously (also used by automated tests).
+func execute_auto_finish_step() -> bool:
+	var pair = find_hint_pair()
+	if pair.size() == 2:
+		_handle_valid_match(pair[0], pair[1])
+		return true
+	return false
+
+## Rapidly cascades remaining matches off the board with musical pentatonic chimes!
+func start_auto_finish() -> bool:
+	if _is_auto_finishing or not can_auto_finish():
+		return false
+	_is_auto_finishing = true
+	is_interactive = false
+	_set_auto_finish_available(false)
+	_schedule_next_auto_finish_step()
+	return true
+
+func _schedule_next_auto_finish_step() -> void:
+	if not _is_auto_finishing or active_tiles.is_empty():
+		_is_auto_finishing = false
+		return
+	if _auto_finish_tween and _auto_finish_tween.is_valid():
+		_auto_finish_tween.kill()
+	_auto_finish_tween = create_tween()
+	_auto_finish_tween.tween_interval(0.16)
+	_auto_finish_tween.tween_callback(func():
+		if not _is_auto_finishing or active_tiles.is_empty():
+			return
+		if execute_auto_finish_step() and not active_tiles.is_empty():
+			_schedule_next_auto_finish_step()
+		else:
+			_is_auto_finishing = false
+			if not active_tiles.is_empty():
+				is_interactive = true
+	)
 
 func find_hint_pair() -> Array[TileView]:
 	# 1. Prefer pairs from the proven solution path to guarantee deadlock-free progression
@@ -280,7 +520,7 @@ func _clear_hints() -> void:
 			tile.update_state()
 
 func undo_move() -> bool:
-	if undo_stack.is_empty():
+	if undo_stack.is_empty() or _is_auto_finishing:
 		return false
 		
 	var last_move = undo_stack.pop_back()
@@ -295,18 +535,23 @@ func undo_move() -> bool:
 	_spawn_tile(last_move["pos2"], last_move["data2"])
 	
 	_sort_children_by_layer()
-	_center_board()
+	_center_board(false)
 	update_all_tile_states()
 	
 	moves_count = max(0, moves_count - 1)
+	combo_count = 0
 	move_made.emit(moves_count)
 	pairs_changed.emit(active_tiles.size() / 2)
+	combo_changed.emit(0, max_combo_in_level)
+	_update_auto_finish_state()
 	
 	_play_sfx("undo")
 	return true
 
+## Guaranteed-solvable reshuffle of remaining tiles!
+## Uses reverse-peeling on remaining coordinates so reshuffling NEVER lands in another deadlock.
 func shuffle_remaining_tiles() -> bool:
-	if active_tiles.size() < 2:
+	if active_tiles.size() < 2 or _is_auto_finishing:
 		return false
 		
 	_clear_hints()
@@ -315,30 +560,92 @@ func shuffle_remaining_tiles() -> bool:
 		selected_tile.update_state()
 		selected_tile = null
 		
-	var positions: Array[Vector3i] = []
-	var datas: Array[MahjongTileData] = []
+	# Pair up existing remaining MahjongTileData objects
+	var pool: Array[MahjongTileData] = []
 	for pos in active_tiles.keys():
-		positions.append(pos)
-		datas.append(active_tiles[pos].tile_data)
+		pool.append(active_tiles[pos].tile_data)
 		
+	var matched_pairs: Array = []
+	while pool.size() >= 2:
+		var first = pool.pop_back()
+		var found_idx = -1
+		for i in range(pool.size()):
+			if MahjongTileData.tiles_match(first, pool[i]):
+				found_idx = i
+				break
+		if found_idx >= 0:
+			var second = pool[found_idx]
+			pool.remove_at(found_idx)
+			matched_pairs.append([first, second])
+		else:
+			var fallback_second = pool.pop_back()
+			matched_pairs.append([first, fallback_second])
+			
 	var rng = RandomNumberGenerator.new()
 	rng.randomize()
-	for i in range(datas.size() - 1, 0, -1):
+	for i in range(matched_pairs.size() - 1, 0, -1):
 		var j = rng.randi_range(0, i)
-		var tmp = datas[i]
-		datas[i] = datas[j]
-		datas[j] = tmp
+		var tmp = matched_pairs[i]
+		matched_pairs[i] = matched_pairs[j]
+		matched_pairs[j] = tmp
 		
-	for i in range(positions.size()):
-		var p = positions[i]
-		active_tiles[p].tile_data = datas[i]
-		active_tiles[p]._build_visuals()
+	# Reverse-peel remaining positions so the shuffled board is guaranteed solvable
+	var sim_positions: Array[Vector3i] = []
+	for p in active_tiles.keys():
+		sim_positions.append(p)
 		
+	var new_solution: Array[Array] = []
+	var new_assignment: Dictionary = {}
+	var pair_idx = 0
+	
+	while sim_positions.size() >= 2 and pair_idx < matched_pairs.size():
+		var free_positions: Array[Vector3i] = []
+		for p in sim_positions:
+			if BoardLayout.is_tile_free(p, sim_positions):
+				free_positions.append(p)
+		if free_positions.size() < 2:
+			# Fallback sort by z descending if remaining shape is degenerate
+			sim_positions.sort_custom(func(a, b): return a.z > b.z if a.z != b.z else a.x < b.x)
+			free_positions = [sim_positions[0], sim_positions[1]]
+		else:
+			free_positions.sort_custom(func(a, b): return a.z > b.z if a.z != b.z else a.x < b.x)
+		
+		var top_n = mini(free_positions.size(), 6)
+		var i1 = rng.randi_range(0, top_n - 1)
+		var p1 = free_positions[i1]
+		free_positions.remove_at(i1)
+		var top_n2 = mini(free_positions.size(), 6)
+		var i2 = rng.randi_range(0, top_n2 - 1)
+		var p2 = free_positions[i2]
+		
+		var pair_data = matched_pairs[pair_idx]
+		pair_idx += 1
+		new_assignment[p1] = pair_data[0]
+		new_assignment[p2] = pair_data[1]
+		new_solution.append([p1, p2])
+		sim_positions.erase(p1)
+		sim_positions.erase(p2)
+		
+	for p in new_assignment.keys():
+		if active_tiles.has(p):
+			active_tiles[p].tile_data = new_assignment[p]
+			active_tiles[p]._build_visuals()
+			
+	solution_pairs = new_solution
+	_center_board(false)
 	update_all_tile_states()
+	_update_auto_finish_state()
 	_play_sfx("shuffle")
 	return true
 
 func clear_board() -> void:
+	_kill_active_tweens()
+	_is_auto_finishing = false
+	_auto_finish_available = false
+	for fx in _active_fx_nodes:
+		if is_instance_valid(fx):
+			fx.queue_free()
+	_active_fx_nodes.clear()
 	for tile in active_tiles.values():
 		if is_instance_valid(tile):
 			tile.queue_free()

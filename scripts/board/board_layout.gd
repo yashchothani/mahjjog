@@ -351,20 +351,43 @@ const LEVEL_NAMES = [
 	"Dragon & Tiger Clash 144", "Celestial Palace 144", "The Ultimate Labyrinth 144", "Nirvana Ascension 144", "Supreme Grandmaster 144"
 ]
 
+const ENDLESS_TITLES = [
+	"Endless Horizon", "Eternal Lotus", "Infinite Pagoda", "Celestial Bamboo",
+	"Timeless Sanctuary", "Cloud Garden", "Serene Spire", "Jade Eternity"
+]
+
 static func get_tier_for_level(level_id: int) -> String:
 	if level_id <= 20: return "Novice"
 	if level_id <= 40: return "Adept"
 	if level_id <= 60: return "Master"
-	return "Grandmaster"
+	if level_id <= 80: return "Grandmaster"
+	return "Endless"
 
 static func get_level_name(level_id: int) -> String:
 	if level_id >= 1 and level_id < LEVEL_NAMES.size():
 		return LEVEL_NAMES[level_id]
-	return "Garden Level %d" % level_id
+	var endless_idx = level_id - 81
+	var base_title = ENDLESS_TITLES[posmod(endless_idx, ENDLESS_TITLES.size())]
+	return "%s #%d" % [base_title, level_id]
 
 static func create_master_layout(level_id: int) -> BoardLayout:
 	var lvl_name = get_level_name(level_id)
 	var tier = get_tier_for_level(level_id)
+	
+	# Endless Zen Journey (Levels 81+): varied procedural architecture
+	if level_id > 80:
+		var endless_idx = level_id - 81
+		if endless_idx % 5 == 4:
+			var gm_layout = _build_grandmaster_144(lvl_name, endless_idx % 2)
+			gm_layout.tier = "Endless"
+			return gm_layout
+		var endless_pairs = 40 + (endless_idx % 6) * 5
+		var endless_z = 4 + (endless_idx % 2)
+		match endless_idx % 4:
+			0: return _build_pyramid(lvl_name, "Endless", endless_pairs, endless_z)
+			1: return _build_pagoda(lvl_name, "Endless", endless_pairs, endless_z)
+			2: return _build_diamond(lvl_name, "Endless", endless_pairs, endless_z)
+			_: return _build_spires(lvl_name, "Endless", endless_pairs, endless_z)
 	
 	# Grandmaster 144-tile apex challenges (Levels 73 to 80)
 	if level_id >= 73:

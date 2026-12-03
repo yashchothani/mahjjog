@@ -2,6 +2,8 @@ class_name TileView
 extends Control
 
 ## Visual component representing an interactive Mahjong tile.
+## Supports active Zen Themes, Eye-Friendly Large Tiles / High Contrast mode,
+## selection elevation, hint glow, and smooth animations.
 
 signal tile_clicked(tile_view: TileView)
 
@@ -40,12 +42,39 @@ func _init(p_grid_pos: Vector3i = Vector3i.ZERO, p_data: MahjongTileData = null)
 func _ready() -> void:
 	update_state()
 
+func _get_save_manager() -> Node:
+	var tree = Engine.get_main_loop() as SceneTree
+	if tree and tree.root and tree.root.has_node("SaveManager"):
+		return tree.root.get_node("SaveManager")
+	return null
+
+func _is_large_tiles_enabled() -> bool:
+	var sm = _get_save_manager()
+	if sm:
+		return bool(sm.get_setting("large_tiles_mode", false))
+	return false
+
+func _get_theme_colors() -> Dictionary:
+	var sm = _get_save_manager()
+	if sm and sm.has_method("get_active_theme_def"):
+		return sm.get_active_theme_def()
+	return {
+		"tile_bevel": Color(0.10, 0.20, 0.15, 1.0),
+		"tile_face": Color(0.98, 0.96, 0.92, 1.0),
+		"tile_border": Color(0.85, 0.78, 0.65, 1.0),
+		"accent": Color(0.83, 0.68, 0.28, 1.0)
+	}
+
 func set_tile_data(p_pos: Vector3i, p_data: MahjongTileData) -> void:
 	grid_pos = p_pos
 	tile_data = p_data
 	if is_inside_tree():
 		_build_visuals()
 		update_state()
+
+func apply_visual_preferences() -> void:
+	_build_visuals()
+	update_state()
 
 func set_base_scale(new_scale: float) -> void:
 	base_scale = new_scale
@@ -55,14 +84,21 @@ func _build_visuals() -> void:
 	for child in get_children():
 		child.queue_free()
 		
-	# 1. 3D Depth Base Layer (Dark Jade shadow)
+	var large_mode = _is_large_tiles_enabled()
+	var theme_colors = _get_theme_colors()
+	var bevel_color: Color = theme_colors.get("tile_bevel", Color(0.10, 0.20, 0.15, 1.0))
+	var face_color: Color = Color(1.0, 0.99, 0.96, 1.0) if large_mode else theme_colors.get("tile_face", Color(0.98, 0.96, 0.92, 1.0))
+	var border_color: Color = Color(0.28, 0.24, 0.18, 1.0) if large_mode else theme_colors.get("tile_border", Color(0.85, 0.78, 0.65, 1.0))
+	var accent_color: Color = theme_colors.get("accent", Color(0.83, 0.68, 0.28, 1.0))
+		
+	# 1. 3D Depth Base Layer (Theme-matched shadow)
 	var base_style = StyleBoxFlat.new()
-	base_style.bg_color = Color(0.10, 0.20, 0.15)
+	base_style.bg_color = bevel_color
 	base_style.corner_radius_top_left = 6
 	base_style.corner_radius_top_right = 6
 	base_style.corner_radius_bottom_left = 6
 	base_style.corner_radius_bottom_right = 6
-	base_style.shadow_color = Color(0, 0, 0, 0.38)
+	base_style.shadow_color = Color(0, 0, 0, 0.42 if large_mode else 0.38)
 	base_style.shadow_size = 4
 	base_style.shadow_offset = Vector2(2, 4)
 	
@@ -73,14 +109,14 @@ func _build_visuals() -> void:
 	base_panel.add_theme_stylebox_override("panel", base_style)
 	add_child(base_panel)
 	
-	# 2. Porcelain Face (Warm Ivory)
+	# 2. Porcelain Face (High-contrast Warm Ivory)
 	var face_style = StyleBoxFlat.new()
-	face_style.bg_color = Color(0.98, 0.96, 0.92)
-	face_style.border_width_left = 1
-	face_style.border_width_top = 1
-	face_style.border_width_right = 2
-	face_style.border_width_bottom = 2
-	face_style.border_color = Color(0.85, 0.78, 0.65)
+	face_style.bg_color = face_color
+	face_style.border_width_left = 2 if large_mode else 1
+	face_style.border_width_top = 2 if large_mode else 1
+	face_style.border_width_right = 3 if large_mode else 2
+	face_style.border_width_bottom = 3 if large_mode else 2
+	face_style.border_color = border_color
 	face_style.corner_radius_top_left = 5
 	face_style.corner_radius_top_right = 5
 	face_style.corner_radius_bottom_left = 5
@@ -93,69 +129,79 @@ func _build_visuals() -> void:
 	face_panel.add_theme_stylebox_override("panel", face_style)
 	add_child(face_panel)
 	
-	# 3. Inner Gold Inset Hairline Frame
+	# 3. Inner Gold / Accent Inset Hairline Frame
 	var inner_box = ReferenceRect.new()
 	inner_box.position = Vector2(3, 3)
 	inner_box.size = Vector2(TILE_WIDTH - 6, TILE_HEIGHT - 6)
-	inner_box.border_color = Color(0.83, 0.68, 0.28, 0.35)
-	inner_box.border_width = 1.0
+	inner_box.border_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.45 if large_mode else 0.35)
+	inner_box.border_width = 1.2 if large_mode else 1.0
 	inner_box.editor_only = false
 	inner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face_panel.add_child(inner_box)
 	
-	# 4. Corner helper badge (e.g. "1B", "9C", "E")
+	# 4. Corner helper badge (e.g. "1B", "9C", "E") — larger & darker in Eye-Friendly mode
 	corner_label = Label.new()
-	corner_label.position = Vector2(4, 3)
-	corner_label.size = Vector2(20, 14)
+	corner_label.position = Vector2(4, 2)
+	corner_label.size = Vector2(26 if large_mode else 20, 16 if large_mode else 14)
 	corner_label.text = _get_corner_text()
 	corner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner_label.add_theme_font_size_override("font_size", 9)
-	corner_label.add_theme_color_override("font_color", Color(0.35, 0.35, 0.35, 0.8))
+	corner_label.add_theme_font_size_override("font_size", 12 if large_mode else 9)
+	corner_label.add_theme_color_override("font_color", Color(0.12, 0.12, 0.12, 0.96) if large_mode else Color(0.35, 0.35, 0.35, 0.8))
 	face_panel.add_child(corner_label)
 	
 	# 5. Main Glyph / Symbol
 	var has_sub = tile_data != null and tile_data.secondary_text != ""
 	symbol_label = Label.new()
 	if has_sub:
-		symbol_label.position = Vector2(2, 9)
-		symbol_label.size = Vector2(TILE_WIDTH - 4, 35)
+		symbol_label.position = Vector2(2, 10 if large_mode else 9)
+		symbol_label.size = Vector2(TILE_WIDTH - 4, 38 if large_mode else 35)
 	else:
-		# Centered on the tile face
-		symbol_label.position = Vector2(2, 10)
-		symbol_label.size = Vector2(TILE_WIDTH - 4, TILE_HEIGHT - 20)
+		symbol_label.position = Vector2(2, 8 if large_mode else 10)
+		symbol_label.size = Vector2(TILE_WIDTH - 4, TILE_HEIGHT - 16 if large_mode else TILE_HEIGHT - 20)
 		
 	symbol_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	symbol_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	symbol_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	symbol_label.text = tile_data.symbol if tile_data else "?"
 	
-	# Adjust font size according to symbol length for optimal legibility
+	# Adjust font size according to symbol length and Eye-Friendly Large Tile mode
 	var sym_len = symbol_label.text.length()
-	var font_sz = 26
+	var font_sz = 31 if large_mode else 26
 	if not has_sub:
-		font_sz = 34 if sym_len <= 1 else 24
+		if large_mode:
+			font_sz = 40 if sym_len <= 1 else 28
+		else:
+			font_sz = 34 if sym_len <= 1 else 24
 	elif sym_len > 1:
-		font_sz = 20
+		font_sz = 24 if large_mode else 20
 	symbol_label.add_theme_font_size_override("font_size", font_sz)
 	if tile_data:
-		symbol_label.add_theme_color_override("font_color", tile_data.primary_color)
+		var p_col = tile_data.primary_color
+		if large_mode:
+			# Deepen saturation & contrast slightly for eye comfort
+			p_col = p_col.darkened(0.12)
+		symbol_label.add_theme_color_override("font_color", p_col)
+		if large_mode:
+			symbol_label.add_theme_constant_override("outline_size", 1)
+			symbol_label.add_theme_color_override("font_outline_color", p_col)
 	face_panel.add_child(symbol_label)
 	
-	# 6. Secondary text (e.g. "萬", "竹", "●" for suits with secondary glyphs)
+	# 6. Secondary text (e.g. "萬", "竹", "●")
 	if has_sub:
 		sub_label = Label.new()
-		sub_label.position = Vector2(2, 44)
+		sub_label.position = Vector2(2, 46 if large_mode else 44)
 		sub_label.size = Vector2(TILE_WIDTH - 4, 24)
 		sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sub_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sub_label.text = tile_data.secondary_text
-		var sub_font_sz = 14
+		var sub_font_sz = 16 if large_mode else 14
 		if sub_label.text.length() > 3:
-			sub_font_sz = 10
+			sub_font_sz = 12 if large_mode else 10
 		sub_label.add_theme_font_size_override("font_size", sub_font_sz)
 		if tile_data:
-			sub_label.add_theme_color_override("font_color", tile_data.secondary_color)
+			var s_col = tile_data.secondary_color.darkened(0.12) if large_mode else tile_data.secondary_color
+			sub_label.add_theme_color_override("font_color", s_col)
 		face_panel.add_child(sub_label)
 	else:
 		sub_label = null
@@ -165,7 +211,7 @@ func _build_visuals() -> void:
 	highlight_border.position = Vector2(-2, -2)
 	highlight_border.size = Vector2(TILE_WIDTH + 4, TILE_HEIGHT + 4)
 	highlight_border.border_color = Color(1.0, 0.84, 0.0, 0.0)
-	highlight_border.border_width = 3.0
+	highlight_border.border_width = 3.5 if large_mode else 3.0
 	highlight_border.editor_only = false
 	highlight_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face_panel.add_child(highlight_border)
@@ -207,9 +253,9 @@ func _get_corner_text() -> String:
 	return ""
 
 func _is_dimming_enabled() -> bool:
-	var tree = Engine.get_main_loop() as SceneTree
-	if tree and tree.root and tree.root.has_node("SaveManager"):
-		return tree.root.get_node("SaveManager").get_setting("dim_blocked_tiles", true)
+	var sm = _get_save_manager()
+	if sm:
+		return bool(sm.get_setting("dim_blocked_tiles", true))
 	return true
 
 func update_state() -> void:
@@ -217,9 +263,10 @@ func update_state() -> void:
 		return
 		
 	var dim_blocked = _is_dimming_enabled()
+	var large_mode = _is_large_tiles_enabled()
 	
 	if not is_free and dim_blocked:
-		modulate = Color(0.70, 0.70, 0.70, 0.88)
+		modulate = Color(0.62, 0.62, 0.62, 0.85) if large_mode else Color(0.70, 0.70, 0.70, 0.88)
 	else:
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 		

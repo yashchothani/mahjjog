@@ -1,8 +1,14 @@
 package com.godot.game;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -49,6 +55,7 @@ public class AdMobPlugin extends GodotPlugin {
 	private AdView adView;
 	private FrameLayout bannerLayout;
 	private boolean bannerOnTop = false;
+	private int bannerHeightPx = 0;
 
 	// Interstitial
 	private InterstitialAd interstitialAd;
@@ -113,6 +120,50 @@ public class AdMobPlugin extends GodotPlugin {
 		});
 	}
 
+	@UsedByGodot
+	public boolean isNetworkAvailable() {
+		final Activity activity = getActivity();
+		if (activity == null) return false;
+		try {
+			ConnectivityManager cm = (ConnectivityManager) activity.getSystemService(Context.CONNECTIVITY_SERVICE);
+			if (cm == null) return false;
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+				Network activeNetwork = cm.getActiveNetwork();
+				if (activeNetwork == null) return false;
+				NetworkCapabilities caps = cm.getNetworkCapabilities(activeNetwork);
+				if (caps == null) return false;
+				return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+						&& (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+						|| caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+						|| caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET));
+			} else {
+				android.net.NetworkInfo info = cm.getActiveNetworkInfo();
+				return info != null && info.isConnected();
+			}
+		} catch (Exception e) {
+			Log.w(TAG, "Error checking network availability", e);
+			return false;
+		}
+	}
+
+	@UsedByGodot
+	public int getBannerHeightPx() {
+		return bannerHeightPx;
+	}
+
+	private AdSize getAdaptiveBannerSize(Activity activity) {
+		try {
+			DisplayMetrics outMetrics = activity.getResources().getDisplayMetrics();
+			float density = outMetrics.density;
+			if (density <= 0f) density = 1.0f;
+			int adWidthDp = (int) (outMetrics.widthPixels / density);
+			if (adWidthDp < 320) adWidthDp = 320;
+			return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, adWidthDp);
+		} catch (Exception e) {
+			return AdSize.BANNER;
+		}
+	}
+
 	/* ====================================================================== */
 	/*                             BANNER ADS                                 */
 	/* ====================================================================== */
@@ -130,14 +181,20 @@ public class AdMobPlugin extends GodotPlugin {
 					destroyBanner();
 				}
 
+				AdSize adSize = getAdaptiveBannerSize(activity);
+				bannerHeightPx = adSize.getHeightInPixels(activity);
+
 				adView = new AdView(activity);
 				adView.setAdUnitId(adUnitId);
-				adView.setAdSize(AdSize.BANNER);
+				adView.setAdSize(adSize);
 
 				adView.setAdListener(new AdListener() {
 					@Override
 					public void onAdLoaded() {
 						Log.i(TAG, "Banner ad loaded");
+						if (adView != null && adView.getHeight() > 0) {
+							bannerHeightPx = adView.getHeight();
+						}
 						emitSignal("banner_loaded");
 					}
 

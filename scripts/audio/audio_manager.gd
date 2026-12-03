@@ -249,7 +249,9 @@ func _load_music_assets() -> void:
 					music_tracks[key] = stream
 					break
 
-func play_sfx(sound_name: String) -> void:
+const COMBO_PENTATONIC_PITCHES: Array[float] = [1.0, 1.1225, 1.2599, 1.4983, 1.6818, 2.0]
+
+func play_sfx(sound_name: String, pitch_scale: float = 1.0) -> void:
 	if is_muted:
 		return
 	var sm = get_node_or_null("/root/SaveManager")
@@ -259,9 +261,15 @@ func play_sfx(sound_name: String) -> void:
 		var p = _sfx_pool[_sfx_pool_index]
 		_sfx_pool_index = (_sfx_pool_index + 1) % _sfx_pool.size()
 		p.stream = streams[sound_name]
+		p.pitch_scale = clampf(pitch_scale, 0.5, 2.5)
 		var sfx_vol = sm.get_setting("sfx_volume", 1.0) if sm else 1.0
 		p.volume_db = linear_to_db(sfx_vol) if sfx_vol > 0.01 else -80.0
 		p.play()
+
+## Plays the tile match chime with an ascending pentatonic pitch shift for Zen Flow combos.
+func play_combo_match(combo_count: int) -> void:
+	var idx = clampi(combo_count - 1, 0, COMBO_PENTATONIC_PITCHES.size() - 1)
+	play_sfx("tile_match", COMBO_PENTATONIC_PITCHES[idx])
 
 func _load_sound_assets() -> void:
 	var sound_files = {

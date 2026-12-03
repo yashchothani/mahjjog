@@ -1,9 +1,13 @@
 extends Control
 
 ## Controller for the Zen Mahjong Main Menu.
-## Manages navigation, top bar player profile and daily streak widgets, and modal dialogs.
+## Manages navigation, top bar player profile, themes, daily streak calendar widgets,
+## active theme atmosphere, and AdMob banner visibility.
 
+@onready var background_rect: TextureRect = $Background
+@onready var overlay_vignette: ColorRect = $OverlayVignette
 @onready var profile_widget_btn: Button = get_node_or_null("TopBar/ProfileWidgetBtn") as Button
+@onready var theme_widget_btn: Button = get_node_or_null("TopBar/ThemeWidgetBtn") as Button
 @onready var streak_widget_btn: Button = get_node_or_null("TopBar/StreakWidgetBtn") as Button
 
 @onready var continue_btn: Button = $CenterContainer/VBox/MenuButtons/ContinueBtn
@@ -19,6 +23,7 @@ extends Control
 @onready var tutorial_modal: PanelContainer = $Modals/TutorialModal
 @onready var profile_modal: Control = get_node_or_null("Modals/ProfileModal") as Control
 @onready var streak_modal: Control = get_node_or_null("Modals/StreakModal") as Control
+@onready var theme_modal: Control = get_node_or_null("Modals/ThemeModal") as Control
 
 func _get_autoload(autoload_name: String) -> Node:
 	var tree = Engine.get_main_loop() as SceneTree
@@ -34,6 +39,9 @@ func _gm() -> Node:
 
 func _am() -> Node:
 	return _get_autoload("AudioManager")
+
+func _ads() -> Node:
+	return _get_autoload("AdsManager")
 
 func _lm() -> Node:
 	var node = _get_autoload("LocalizationManager")
@@ -73,19 +81,61 @@ func _ready() -> void:
 	if streak_modal:
 		streak_modal.hide()
 		if streak_modal.has_signal("reward_claimed"):
-			if not streak_modal.reward_claimed.is_connected(func(_hints): _update_ui_state()):
-				streak_modal.reward_claimed.connect(func(_hints): _update_ui_state())
+			if not streak_modal.reward_claimed.is_connected(_on_streak_reward_claimed):
+				streak_modal.reward_claimed.connect(_on_streak_reward_claimed)
 				
+	if theme_modal:
+		theme_modal.hide()
+		if theme_modal.has_signal("theme_selected"):
+			if not theme_modal.theme_selected.is_connected(_on_theme_changed_signal):
+				theme_modal.theme_selected.connect(_on_theme_changed_signal)
+				
+	_apply_active_theme()
 	_update_ui_state()
 	
 	var am = _am()
 	if am and am.has_method("play_menu_music"):
 		am.play_menu_music()
 	
+	# Activate Banner Ad on Main Menu (auto-suppressed if Remove Ads owned)
+	var ads = _ads()
+	if ads and ads.has_method("ensure_banner_visible"):
+		ads.ensure_banner_visible(false)
+	
 	var lm = _lm()
 	if lm and lm.has_signal("language_changed"):
 		if not lm.language_changed.is_connected(_on_language_changed_signal):
 			lm.language_changed.connect(_on_language_changed_signal)
+			
+	var sm = _sm()
+	if sm and sm.has_signal("theme_changed"):
+		if not sm.theme_changed.is_connected(_on_theme_changed_signal):
+			sm.theme_changed.connect(_on_theme_changed_signal)
+
+func _exit_tree() -> void:
+	var lm = _lm()
+	if lm and lm.has_signal("language_changed") and lm.language_changed.is_connected(_on_language_changed_signal):
+		lm.language_changed.disconnect(_on_language_changed_signal)
+	var sm = _sm()
+	if sm and sm.has_signal("theme_changed") and sm.theme_changed.is_connected(_on_theme_changed_signal):
+		sm.theme_changed.disconnect(_on_theme_changed_signal)
+
+func _on_streak_reward_claimed(_hints: int) -> void:
+	_update_ui_state()
+
+func _on_theme_changed_signal(_theme_id: String) -> void:
+	_apply_active_theme()
+	_update_ui_state()
+
+func _apply_active_theme() -> void:
+	var sm = _sm()
+	if not sm or not sm.has_method("get_active_theme_def"):
+		return
+	var td = sm.get_active_theme_def()
+	if background_rect:
+		background_rect.modulate = td.get("bg_tint", Color(1, 1, 1, 1))
+	if overlay_vignette:
+		overlay_vignette.color = td.get("vignette_color", Color(0.04, 0.1, 0.07, 0.35))
 
 func _update_ui_state() -> void:
 	var sm = _sm()
@@ -102,6 +152,7 @@ func _update_ui_state() -> void:
 	var v_lbl = version_label if version_label != null else get_node_or_null("VersionLabel") as Label
 	
 	var p_widget = profile_widget_btn if profile_widget_btn != null else get_node_or_null("TopBar/ProfileWidgetBtn") as Button
+	var th_widget = theme_widget_btn if theme_widget_btn != null else get_node_or_null("TopBar/ThemeWidgetBtn") as Button
 	var s_widget = streak_widget_btn if streak_widget_btn != null else get_node_or_null("TopBar/StreakWidgetBtn") as Button
 	
 	var max_lvl = sm.progress.get("max_unlocked_level", 1) if sm else 1
@@ -114,6 +165,12 @@ func _update_ui_state() -> void:
 		var defs = sm.AVATAR_DEFS
 		var av_icon = defs[av_id]["icon"] if (av_id >= 0 and av_id < defs.size()) else "🧘"
 		p_widget.text = "%s %s ✏️" % [av_icon, p_name]
+		
+	# Theme widget
+	if th_widget and sm and sm.has_method("get_active_theme_def"):
+		var td = sm.get_active_theme_def()
+		var th_lbl = lm.get_text("BTN_THEMES_SHORT", "Themes") if lm else "Themes"
+		th_widget.text = "%s %s" % [td.get("icon", "🎨"), th_lbl]
 		
 	# Streak widget
 	if s_widget:
@@ -129,7 +186,7 @@ func _update_ui_state() -> void:
 		if d_btn: d_btn.text = lm.get_text("BTN_DAILY", "📅  Daily Challenge")
 		if tut_btn: tut_btn.text = lm.get_text("BTN_TUTORIAL", "📖  How to Play")
 		if set_btn: set_btn.text = lm.get_text("BTN_SETTINGS", "⚙  Settings & Audio")
-		if v_lbl: v_lbl.text = lm.get_text("VERSION", "Zen Mahjong v1.0.0")
+		if v_lbl: v_lbl.text = lm.get_text("VERSION", "Zen Mahjong v1.1.0")
 		
 		if c_btn:
 			if max_lvl > 1:
@@ -160,6 +217,17 @@ func _on_profile_pressed() -> void:
 		profile_modal.modulate.a = 0.0
 		var tw = create_tween()
 		tw.tween_property(profile_modal, "modulate:a", 1.0, 0.25)
+
+func _on_themes_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	if theme_modal:
+		if theme_modal.has_method("refresh_themes_ui"):
+			theme_modal.refresh_themes_ui()
+		theme_modal.show()
+		theme_modal.modulate.a = 0.0
+		var tw = create_tween()
+		tw.tween_property(theme_modal, "modulate:a", 1.0, 0.25)
 
 func _on_streak_pressed() -> void:
 	var am = _am()
@@ -194,7 +262,6 @@ func _on_level_select_pressed() -> void:
 		get_tree().change_scene_to_file("res://scenes/menus/level_select.tscn")
 
 func _on_daily_pressed() -> void:
-	# Opening Daily Challenge also lets players view and claim their streak journey!
 	_on_streak_pressed()
 
 func _on_settings_pressed() -> void:

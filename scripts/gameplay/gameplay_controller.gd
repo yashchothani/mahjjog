@@ -1,18 +1,27 @@
 extends Control
 
-## Controls HUD, timer, level state, and modals in the gameplay scene.
+## Controls HUD, Zen Mode timer, Zen Flow combos, Auto-Finish cascade,
+## real Shuffle power-up, Victory Share, Google Play In-App Review trigger,
+## offline-safe Rewarded Ad gates, and active Zen Theme visuals.
 
+@onready var background_rect: TextureRect = $Background
+@onready var board_container: Control = $BoardContainer
 @onready var board_view: BoardView = $BoardContainer/BoardView
 @onready var level_label: Label = $TopBar/HBox/LevelTitle
+@onready var combo_label: Label = get_node_or_null("TopBar/HBox/ComboLabel") as Label
 @onready var timer_label: Label = $TopBar/HBox/TimerLabel
 @onready var pairs_label: Label = $TopBar/HBox/PairsLabel
 @onready var moves_label: Label = $TopBar/HBox/MovesLabel
 @onready var pause_btn: Button = $TopBar/HBox/PauseBtn
 
-# Bottom Bar
+# Bottom Bar & Floating Helpers
+@onready var bottom_bar: PanelContainer = $BottomBar
 @onready var undo_btn: Button = $BottomBar/HBox/UndoBtn
 @onready var hint_btn: Button = $BottomBar/HBox/HintBtn
 @onready var restart_btn: Button = $BottomBar/HBox/RestartBtn
+@onready var auto_finish_btn: Button = get_node_or_null("AutoFinishBtn") as Button
+@onready var toast_panel: PanelContainer = get_node_or_null("ToastPanel") as PanelContainer
+@onready var toast_label: Label = get_node_or_null("ToastPanel/ToastLabel") as Label
 
 # Dialogs
 @onready var pause_modal: PanelContainer = $Modals/PauseModal
@@ -30,6 +39,10 @@ var is_game_active: bool = false
 var moves_count: int = 0
 var remaining_pairs: int = 0
 var current_level_id: int = 1
+var _last_victory_percentile_str: String = "94.6%"
+var _last_victory_time_str: String = "00:00"
+var _last_victory_max_combo: int = 0
+var _toast_tween: Tween = null
 
 func _get_autoload(autoload_name: String) -> Node:
 	var tree = Engine.get_main_loop() as SceneTree
@@ -45,6 +58,12 @@ func _gm() -> Node:
 
 func _am() -> Node:
 	return _get_autoload("AudioManager")
+
+func _ads() -> Node:
+	return _get_autoload("AdsManager")
+
+func _pm() -> Node:
+	return _get_autoload("PlatformManager")
 
 func _lm() -> Node:
 	var node = _get_autoload("LocalizationManager")
@@ -84,6 +103,9 @@ func _ready() -> void:
 			t_modal.closed.connect(_on_tutorial_closed)
 	var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 	if backdrop: backdrop.hide()
+	if auto_finish_btn: auto_finish_btn.hide()
+	if toast_panel: toast_panel.hide()
+	if combo_label: combo_label.hide()
 	
 	var bv = _get_board_view()
 	if bv:
@@ -95,6 +117,13 @@ func _ready() -> void:
 			bv.board_cleared.connect(_on_board_cleared)
 		if not bv.no_moves_left.is_connected(_on_no_moves_left):
 			bv.no_moves_left.connect(_on_no_moves_left)
+		if bv.has_signal("combo_changed") and not bv.combo_changed.is_connected(_on_combo_changed):
+			bv.combo_changed.connect(_on_combo_changed)
+		if bv.has_signal("auto_finish_available_changed") and not bv.auto_finish_available_changed.is_connected(_on_auto_finish_available_changed):
+			bv.auto_finish_available_changed.connect(_on_auto_finish_available_changed)
+	
+	_apply_active_theme()
+	_apply_zen_timer_visibility()
 	
 	var gm = _gm()
 	var level_id = gm.active_level_id if gm else 1
@@ -102,10 +131,95 @@ func _ready() -> void:
 	
 	_update_localized_strings()
 	
+	# Enable adaptive Banner Ad on Android with safe bottom margin so it never overlaps BottomBar
+	var ads = _ads()
+	if ads:
+		if ads.has_signal("banner_visibility_changed") and not ads.banner_visibility_changed.is_connected(_on_banner_visibility_changed):
+			ads.banner_visibility_changed.connect(_on_banner_visibility_changed)
+		if ads.is_plugin_available and ads.has_method("ensure_banner_visible"):
+			ads.ensure_banner_visible(false)
+			_adjust_layout_for_banner(ads.get_banner_height_px())
+	
 	var lm = _lm()
 	if lm and lm.has_signal("language_changed"):
 		if not lm.language_changed.is_connected(_on_language_changed_signal):
 			lm.language_changed.connect(_on_language_changed_signal)
+			
+	var sm = _sm()
+	if sm:
+		if sm.has_signal("theme_changed") and not sm.theme_changed.is_connected(_on_theme_changed):
+			sm.theme_changed.connect(_on_theme_changed)
+		if sm.has_signal("settings_changed") and not sm.settings_changed.is_connected(_apply_zen_timer_visibility):
+			sm.settings_changed.connect(_apply_zen_timer_visibility)
+
+func _exit_tree() -> void:
+	if _toast_tween and _toast_tween.is_valid():
+		_toast_tween.kill()
+	var lm = _lm()
+	if lm and lm.has_signal("language_changed") and lm.language_changed.is_connected(_on_language_changed_signal):
+		lm.language_changed.disconnect(_on_language_changed_signal)
+	var sm = _sm()
+	if sm:
+		if sm.has_signal("theme_changed") and sm.theme_changed.is_connected(_on_theme_changed):
+			sm.theme_changed.disconnect(_on_theme_changed)
+		if sm.has_signal("settings_changed") and sm.settings_changed.is_connected(_apply_zen_timer_visibility):
+			sm.settings_changed.disconnect(_apply_zen_timer_visibility)
+	var ads = _ads()
+	if ads and ads.has_signal("banner_visibility_changed") and ads.banner_visibility_changed.is_connected(_on_banner_visibility_changed):
+		ads.banner_visibility_changed.disconnect(_on_banner_visibility_changed)
+
+func _on_theme_changed(_theme_id: String) -> void:
+	_apply_active_theme()
+
+func _apply_active_theme() -> void:
+	var sm = _sm()
+	if background_rect and sm and sm.has_method("get_active_theme_def"):
+		var td = sm.get_active_theme_def()
+		background_rect.modulate = td.get("bg_tint", Color(1, 1, 1, 1))
+
+func _apply_zen_timer_visibility() -> void:
+	var sm = _sm()
+	var hide_timer = bool(sm.get_setting("zen_mode_hide_timer", false)) if sm else false
+	var t_lbl = timer_label if timer_label != null else get_node_or_null("TopBar/HBox/TimerLabel") as Label
+	if t_lbl:
+		t_lbl.visible = not hide_timer
+
+func _on_banner_visibility_changed(vis: bool, height_px: int) -> void:
+	var ads = _ads()
+	if ads and ads.is_plugin_available:
+		_adjust_layout_for_banner(height_px if vis else 0)
+
+func _adjust_layout_for_banner(height_px: int) -> void:
+	var vp_height = get_viewport().get_visible_rect().size.y if get_viewport() else 720.0
+	var win_height = float(DisplayServer.window_get_size().y)
+	var banner_logical = 0.0
+	if height_px > 0 and win_height > 0.0:
+		banner_logical = clampf(float(height_px) * (vp_height / win_height), 0.0, 96.0)
+	if bottom_bar:
+		bottom_bar.offset_top = -64.0 - banner_logical
+		bottom_bar.offset_bottom = -banner_logical
+	if board_container:
+		board_container.offset_bottom = -66.0 - banner_logical
+	if auto_finish_btn:
+		auto_finish_btn.offset_top = -114.0 - banner_logical
+		auto_finish_btn.offset_bottom = -74.0 - banner_logical
+
+func show_toast(message: String, duration: float = 2.8) -> void:
+	if not toast_panel or not toast_label:
+		return
+	if _toast_tween and _toast_tween.is_valid():
+		_toast_tween.kill()
+	toast_label.text = message
+	toast_panel.show()
+	toast_panel.modulate.a = 0.0
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(toast_panel, "modulate:a", 1.0, 0.2)
+	_toast_tween.tween_interval(duration)
+	_toast_tween.tween_property(toast_panel, "modulate:a", 0.0, 0.3)
+	_toast_tween.tween_callback(func():
+		if is_instance_valid(toast_panel):
+			toast_panel.hide()
+	)
 
 func _process(delta: float) -> void:
 	if is_game_active:
@@ -132,28 +246,59 @@ func start_level(level_id: int) -> void:
 	if t_modal: t_modal.hide()
 	var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 	if backdrop: backdrop.hide()
+	if auto_finish_btn: auto_finish_btn.hide()
+	if combo_label: combo_label.hide()
+	
+	var gm_node = _gm()
+	var is_daily = gm_node.is_daily_challenge if gm_node else false
+	var seed_offset = gm_node.daily_seed_offset if (gm_node and is_daily) else 0
 	
 	var bv = _get_board_view()
 	if bv:
-		bv.setup_level(level_id)
+		bv.setup_level(level_id, seed_offset)
 	
 	var am = _am()
-	var gm_node = _gm()
 	if am and am.has_method("play_music_for_level"):
-		var is_daily = gm_node.is_daily_challenge if gm_node else false
 		am.play_music_for_level(level_id, is_daily)
 	
 	var lm = _lm()
 	var layout_name = BoardLayout.get_layout_by_id(level_id).name
 	var l_lbl = level_label if level_label != null else get_node_or_null("TopBar/HBox/LevelTitle") as Label
 	if l_lbl:
-		var prefix = lm.format_text("LEVEL_LABEL", [level_id]) if lm else "Level %d" % level_id
-		l_lbl.text = "%s: %s" % [prefix, layout_name]
+		if is_daily:
+			l_lbl.text = "📅 Daily: %s" % layout_name
+		else:
+			var prefix = lm.format_text("LEVEL_LABEL", [level_id]) if lm else "Level %d" % level_id
+			l_lbl.text = "%s: %s" % [prefix, layout_name]
 	var t_lbl = timer_label if timer_label != null else get_node_or_null("TopBar/HBox/TimerLabel") as Label
 	if t_lbl:
 		t_lbl.text = "00:00"
 		
+	_apply_zen_timer_visibility()
 	_update_localized_strings()
+	_update_tool_button_labels()
+
+func _update_tool_button_labels() -> void:
+	var sm = _sm()
+	var lm = _lm()
+	var hints_left = int(sm.progress.get("hints_remaining", 5)) if sm else 5
+	var shuffles_left = int(sm.progress.get("shuffles_remaining", 3)) if sm else 3
+	
+	var h_btn = hint_btn if hint_btn != null else get_node_or_null("BottomBar/HBox/HintBtn") as Button
+	if h_btn:
+		var base_hint = lm.get_text("HUD_HINT", "💡 Hint") if lm else "💡 Hint"
+		if hints_left > 0:
+			h_btn.text = "%s (%d)" % [base_hint, hints_left]
+		else:
+			h_btn.text = lm.get_text("HUD_HINT_AD", "💡 +3 Hints 🎬") if lm else "💡 +3 Hints 🎬"
+			
+	var sh_btn = get_node_or_null("Modals/NoMovesModal/VBox/ShuffleModalBtn") as Button
+	if sh_btn:
+		var base_shuf = lm.get_text("BTN_SHUFFLE_BOARD", "🔀 Shuffle Board") if lm else "🔀 Shuffle Board"
+		if shuffles_left > 0:
+			sh_btn.text = "%s (%d)" % [base_shuf, shuffles_left]
+		else:
+			sh_btn.text = lm.get_text("BTN_SHUFFLE_AD", "🔀 Shuffle (Watch Ad 🎬)") if lm else "🔀 Shuffle (Watch Ad 🎬)"
 
 func _update_localized_strings() -> void:
 	var lm = _lm()
@@ -166,11 +311,11 @@ func _update_localized_strings() -> void:
 	var u_btn = undo_btn if undo_btn != null else get_node_or_null("BottomBar/HBox/UndoBtn") as Button
 	if u_btn: u_btn.text = lm.get_text("HUD_UNDO", "↶ Undo")
 	
-	var h_btn = hint_btn if hint_btn != null else get_node_or_null("BottomBar/HBox/HintBtn") as Button
-	if h_btn: h_btn.text = lm.get_text("HUD_HINT", "💡 Hint")
-	
 	var r_btn = restart_btn if restart_btn != null else get_node_or_null("BottomBar/HBox/RestartBtn") as Button
 	if r_btn: r_btn.text = lm.get_text("HUD_RESTART", "🔄 Restart")
+	
+	if auto_finish_btn:
+		auto_finish_btn.text = lm.get_text("BTN_AUTO_FINISH", "✨ Auto-Finish Board")
 	
 	# Pause Modal
 	var pt = get_node_or_null("Modals/PauseModal/VBox/Title") as Label
@@ -189,6 +334,8 @@ func _update_localized_strings() -> void:
 	if vt: vt.text = lm.get_text("VICTORY_TITLE", "🌸 Garden Cleared! 🌸")
 	var nxt_btn = get_node_or_null("Modals/VictoryModal/VBox/NextLevelBtn") as Button
 	if nxt_btn: nxt_btn.text = lm.get_text("BTN_NEXT_LEVEL", "Next Level ▶")
+	var share_btn = get_node_or_null("Modals/VictoryModal/VBox/ShareBtn") as Button
+	if share_btn: share_btn.text = lm.get_text("BTN_SHARE_RESULT", "📤 Share Result")
 	var v_menu_btn = get_node_or_null("Modals/VictoryModal/VBox/VicMenuBtn") as Button
 	if v_menu_btn: v_menu_btn.text = lm.get_text("BTN_RETURN_MENU", "🏠 Return to Menu")
 	
@@ -212,6 +359,8 @@ func _update_localized_strings() -> void:
 	var m_lbl = moves_label if moves_label != null else get_node_or_null("TopBar/HBox/MovesLabel") as Label
 	if m_lbl:
 		m_lbl.text = lm.format_text("HUD_MOVES", [moves_count])
+		
+	_update_tool_button_labels()
 
 func _on_language_changed_signal(_new_code: String) -> void:
 	_update_localized_strings()
@@ -242,31 +391,65 @@ func _on_move_made(moves: int) -> void:
 		else:
 			m_lbl.text = "Moves: %d" % moves
 
+func _on_combo_changed(combo_val: int, _max_combo: int) -> void:
+	if not combo_label:
+		return
+	if combo_val >= 2:
+		combo_label.text = "✨ Flow x%d!" % combo_val
+		combo_label.show()
+	else:
+		combo_label.hide()
+
+func _on_auto_finish_available_changed(avail: bool) -> void:
+	if not auto_finish_btn:
+		return
+	if avail and is_game_active:
+		auto_finish_btn.show()
+	else:
+		auto_finish_btn.hide()
+
+func _on_auto_finish_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var bv = _get_board_view()
+	if bv and bv.has_method("start_auto_finish"):
+		bv.start_auto_finish()
+
 func _on_board_cleared() -> void:
 	is_game_active = false
+	if auto_finish_btn: auto_finish_btn.hide()
 	var minutes = int(elapsed_time) / 60
 	var seconds = int(elapsed_time) % 60
+	_last_victory_time_str = "%02d:%02d" % [minutes, seconds]
 	var vt_lbl = victory_time_label if victory_time_label != null else get_node_or_null("Modals/VictoryModal/VBox/StatsBox/TimeVal") as Label
-	if vt_lbl: vt_lbl.text = "%02d:%02d" % [minutes, seconds]
+	if vt_lbl: vt_lbl.text = _last_victory_time_str
 	var vm_lbl = victory_moves_label if victory_moves_label != null else get_node_or_null("Modals/VictoryModal/VBox/StatsBox/MovesVal") as Label
 	if vm_lbl: vm_lbl.text = str(moves_count)
 	
+	var sm = _sm()
+	var zen_mode = bool(sm.get_setting("zen_mode_hide_timer", false)) if sm else false
 	var stars = 3
-	if elapsed_time > 300:
-		stars = 2
-	if elapsed_time > 600:
-		stars = 1
+	if not zen_mode:
+		if elapsed_time > 300:
+			stars = 2
+		if elapsed_time > 600:
+			stars = 1
 	var s_lbl = star_label if star_label != null else get_node_or_null("Modals/VictoryModal/VBox/StarLabel") as Label
 	if s_lbl: s_lbl.text = "★".repeat(stars) + "☆".repeat(3 - stars)
 	
-	var sm = _sm()
 	var lm = _lm()
+	var gm = _gm()
 	var bv = _get_board_view()
-	var lvl_id = bv.current_level_id if bv else 1
+	var lvl_id = bv.current_level_id if bv else current_level_id
+	_last_victory_max_combo = bv.max_combo_in_level if bv else 0
+	
 	if sm and bv:
-		sm.record_level_completion(lvl_id, elapsed_time, moves_count, stars)
+		if gm and gm.is_daily_challenge:
+			sm.record_daily_challenge_completed(gm.daily_date_string)
+		else:
+			sm.record_level_completion(lvl_id, elapsed_time, moves_count, stars)
 		
-	var ads = get_node_or_null("/root/AdsManager")
+	var ads = _ads()
 	if ads and ads.has_method("record_level_cleared_for_ads"):
 		ads.record_level_cleared_for_ads()
 		
@@ -281,8 +464,10 @@ func _on_board_cleared() -> void:
 		"title": "Breezy Master",
 		"desc": "Smooth on the surface, all skill underneath!"
 	}
+	_last_victory_percentile_str = str(p_data["percentile_str"])
 	if p_title_lbl:
-		p_title_lbl.text = "🏆 %s" % p_data["title"]
+		var combo_tag = " • ✨ Max Flow x%d" % _last_victory_max_combo if _last_victory_max_combo >= 2 else ""
+		p_title_lbl.text = "🏆 %s%s" % [p_data["title"], combo_tag]
 	if p_score_lbl:
 		var raw_str = lm.get_text("VIC_TOPPED_PLAYERS") if lm else "You topped %s of players!"
 		p_score_lbl.text = raw_str % p_data["percentile_str"]
@@ -302,10 +487,13 @@ func _on_board_cleared() -> void:
 		chest_bar.max_value = c_data["goal"]
 		chest_bar.value = c_data["current"]
 	if chest_lbl:
-		if c_data["is_milestone"]:
+		if gm and gm.is_daily_challenge:
+			chest_lbl.text = "📅 Daily Challenge Cleared! +2 Hints Added"
+		elif c_data["is_milestone"]:
 			chest_lbl.text = lm.get_text("VIC_CHEST_READY", "Milestone Chest Unlocked! +3 Hints") if lm else "Milestone Chest Unlocked! +3 Hints"
 			if sm:
 				sm.progress["hints_remaining"] = int(sm.progress.get("hints_remaining", 5)) + 3
+				sm.progress["shuffles_remaining"] = int(sm.progress.get("shuffles_remaining", 3)) + 1
 				sm.save_data()
 		else:
 			var chest_fmt = lm.get_text("VIC_CHEST_UNLOCK") if lm else "Milestone Chest: Level %d (%d/%d)"
@@ -314,7 +502,7 @@ func _on_board_cleared() -> void:
 	var nxt_btn = get_node_or_null("Modals/VictoryModal/VBox/NextLevelBtn") as Button
 	if nxt_btn:
 		if lvl_id >= 80:
-			nxt_btn.text = lm.get_text("BTN_LEVEL_SELECT", "🏯 Level Selection") if lm else "🏯 Level Selection"
+			nxt_btn.text = lm.get_text("BTN_NEXT_ENDLESS", "♾️ Endless Level %d ▶") % (lvl_id + 1) if lm and "%d" in lm.get_text("BTN_NEXT_ENDLESS", "♾️ Endless Level %d ▶") else "♾️ Endless Level %d ▶" % (lvl_id + 1)
 		else:
 			nxt_btn.text = lm.get_text("BTN_NEXT_LEVEL", "Next Level ▶") if lm else "Next Level ▶"
 
@@ -327,11 +515,28 @@ func _on_board_cleared() -> void:
 		var am = _am()
 		if am and am.has_method("play_victory_music"):
 			am.play_victory_music(c_data.get("is_milestone", false))
+			
+	# Prompt Google Play In-App Review at peak satisfaction milestones (Level 5, 15, 30, etc.)
+	var pm = _pm()
+	if pm and pm.has_method("request_in_app_review_if_eligible"):
+		pm.request_in_app_review_if_eligible(lvl_id, bool(c_data.get("is_milestone", false)))
+
+func _on_share_result_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var pm = _pm()
+	if pm and pm.has_method("share_victory"):
+		pm.share_victory(current_level_id, _last_victory_time_str, _last_victory_percentile_str, _last_victory_max_combo)
+		if not pm.is_plugin_available:
+			show_toast("📋 Victory card copied to clipboard — ready to share!")
+	else:
+		show_toast("📤 Share your Zen Mahjong victory with friends!")
 
 func _on_no_moves_left() -> void:
 	var am = _am()
 	if am:
 		am.play_sfx("tile_invalid")
+	_update_tool_button_labels()
 	var n_modal = _get_modal("Modals/NoMovesModal")
 	if n_modal:
 		_show_modal(n_modal)
@@ -389,21 +594,30 @@ func _on_hint_pressed() -> void:
 	if am:
 		am.play_sfx("button_click")
 	var sm = _sm()
-	var hints_left = sm.progress.get("hints_remaining", 5) if sm else 5
+	var lm = _lm()
+	var hints_left = int(sm.progress.get("hints_remaining", 5)) if sm else 5
 	if hints_left <= 0:
-		var ads = get_node_or_null("/root/AdsManager")
+		var ads = _ads()
 		if ads:
-			ads.show_rewarded_for_hints(func(type: String, amount: int):
-				if sm:
-					sm.progress["hints_remaining"] = int(sm.progress.get("hints_remaining", 0)) + amount
-					sm.save_data()
-				_apply_hint_on_board()
+			ads.show_rewarded_for_hints(
+				func(_type: String, amount: int):
+					if sm:
+						sm.progress["hints_remaining"] = int(sm.progress.get("hints_remaining", 0)) + max(0, amount - 1)
+						sm.save_data()
+					_update_tool_button_labels()
+					_apply_hint_on_board(),
+				func(reason: String):
+					if reason == "offline":
+						show_toast(lm.get_text("AD_OFFLINE_HINTS", "🌐 Connect to the internet to watch a short video for +3 Hints") if lm else "🌐 Connect to the internet to earn +3 Hints")
+					else:
+						show_toast(lm.get_text("AD_LOADING_MSG", "⏳ Video ad is loading — please try again in a moment.") if lm else "⏳ Video ad is loading — try again in a moment.")
 			)
 			return
 			
 	if sm:
-		sm.progress["hints_remaining"] = hints_left - 1
+		sm.progress["hints_remaining"] = max(0, hints_left - 1)
 		sm.save_data()
+	_update_tool_button_labels()
 	_apply_hint_on_board()
 
 func _apply_hint_on_board() -> void:
@@ -414,8 +628,38 @@ func _apply_hint_on_board() -> void:
 			_show_modal(n_modal)
 
 func _on_shuffle_pressed() -> void:
-	# Shuffle mode removed in favor of guaranteed solvable levels and undo/restart
-	_on_restart_pressed()
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var sm = _sm()
+	var lm = _lm()
+	var shuffles_left = int(sm.progress.get("shuffles_remaining", 3)) if sm else 3
+	if shuffles_left <= 0:
+		var ads = _ads()
+		if ads:
+			ads.show_rewarded_ad("Shuffle", 1,
+				func(_type: String, _amount: int):
+					_execute_board_shuffle(),
+				func(reason: String):
+					if reason == "offline":
+						show_toast(lm.get_text("AD_OFFLINE_SHUFFLE", "🌐 Connect to internet to watch a short video for a Shuffle!") if lm else "🌐 Connect to internet for a free Shuffle!")
+					else:
+						show_toast(lm.get_text("AD_LOADING_MSG", "⏳ Video ad is loading — please try again in a moment.") if lm else "⏳ Video ad is loading — try again in a moment.")
+			)
+			return
+	else:
+		if sm:
+			sm.progress["shuffles_remaining"] = max(0, shuffles_left - 1)
+			sm.save_data()
+		_execute_board_shuffle()
+
+func _execute_board_shuffle() -> void:
+	var bv = _get_board_view()
+	if bv and bv.shuffle_remaining_tiles():
+		var n_modal = _get_modal("Modals/NoMovesModal")
+		if n_modal and n_modal.visible:
+			_hide_modal(n_modal)
+		_update_tool_button_labels()
+		show_toast("🔀 Remaining tiles reshuffled into a fresh solvable layout!")
 
 func _on_restart_pressed() -> void:
 	var am = _am()
@@ -434,6 +678,8 @@ func _on_restart_pressed() -> void:
 	if t_modal: _hide_modal(t_modal)
 	var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 	if backdrop: backdrop.hide()
+	if auto_finish_btn: auto_finish_btn.hide()
+	if combo_label: combo_label.hide()
 	var t_lbl = timer_label if timer_label != null else get_node_or_null("TopBar/HBox/TimerLabel") as Label
 	if t_lbl:
 		t_lbl.text = "00:00"
@@ -481,17 +727,12 @@ func _on_next_level_pressed() -> void:
 	if am:
 		am.play_sfx("button_click")
 	var bv = _get_board_view()
-	var current_id = bv.current_level_id if bv else 1
-	if current_id >= 80:
-		var gm = _gm()
-		if gm:
-			gm.open_level_select()
-		else:
-			get_tree().change_scene_to_file("res://scenes/menus/level_select.tscn")
-		return
+	var current_id = bv.current_level_id if bv else current_level_id
 	var next_id = current_id + 1
 	var gm = _gm()
 	if gm:
+		gm.is_daily_challenge = false
+		gm.daily_seed_offset = 0
 		gm.active_level_id = next_id
 	start_level(next_id)
 
