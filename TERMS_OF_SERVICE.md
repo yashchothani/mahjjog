@@ -22,7 +22,7 @@ You agree not to:
 
 ## 2. Intellectual Property Rights
 
-All rights, titles, and interests in and to Zen Mahjong Solitaire—including but not limited to the underlying software code, game rules, tile illustrations, graphical UI elements, visual aesthetics, sound effects, musical compositions, and branding—are owned exclusively by the developer, Yash Chothani, or licensed appropriately.
+All rights, titles, and interests in and to Zen Mahjong Solitaire—including but not limited to the underlying software code, game rules, tile illustrations, graphical UI elements, visual aesthetics, sound effects, musical compositions, and branding—are owned exclusively by EmberByte Studios, or licensed appropriately.
 
 All rights not expressly granted to you under these Terms are reserved.
 
@@ -85,7 +85,7 @@ We may update or revise these Terms from time to time. Any changes will be poste
 
 If you have any questions, comments, or legal inquiries concerning these Terms of Service, please reach out to us:
 
-* **Developer:** Yash Chothani
+* **Developer:** EmberByte Studios
 * **Application:** Zen Mahjong Solitaire (`com.zenmahjong.game`)
-* **Email:** support@zenmahjong.com
+* **Email:** yashchothani10@gmail.com
 * **Repository:** [https://github.com/yashchothani/mahjjog](https://github.com/yashchothani/mahjjog)

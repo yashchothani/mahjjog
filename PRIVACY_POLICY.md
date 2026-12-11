@@ -102,7 +102,7 @@ We may update this Privacy Policy periodically to reflect app updates or regulat
 
 If you have any questions, feedback, or concerns regarding this Privacy Policy, please contact us:
 
-* **Developer:** Yashkumar Dayabhai Chothani (Yash Chothani)
+* **Developer:** EmberByte Studios
 * **Application:** Zen Mahjong Solitaire (`com.zenmahjong.game`)
-* **Email:** chothaniyashkumar@gmail.com / support@zenmahjong.com
+* **Email:** yashchothani10@gmail.com
 * **Repository:** [https://github.com/yashchothani/mahjjog](https://github.com/yashchothani/mahjjog)
