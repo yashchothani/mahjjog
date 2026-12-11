@@ -124,14 +124,16 @@
         <p>You can reset or delete your Android Advertising ID at any time through your device settings:</p>
         <p><strong>Settings &gt; Google (or Privacy) &gt; Ads &gt; Delete advertising ID (or Reset advertising ID)</strong></p>
 
-        <h2>4. Permissions</h2>
-        <p>The App requests only technical permissions necessary for gameplay and ad display:</p>
+        <h2>4. Permissions &amp; Optional Purchases</h2>
+        <p>The App requests only technical permissions necessary for gameplay, ad display, optional reminders, and in-app purchases:</p>
         <ul>
-            <li><code>android.permission.INTERNET</code>: Required to load ads from Google AdMob servers.</li>
+            <li><code>android.permission.INTERNET</code>: Required to load ads from Google AdMob and process optional Google Play purchases.</li>
             <li><code>android.permission.ACCESS_NETWORK_STATE</code>: Checks whether network connectivity is available before requesting ads.</li>
             <li><code>com.google.android.gms.permission.AD_ID</code>: Standard Android Advertising ID permission used by Google AdMob for frequency capping and fraud prevention.</li>
+            <li><code>android.permission.POST_NOTIFICATIONS</code> (Optional): Only requested if you enable Daily Streak Reminders in Settings.</li>
+            <li><code>com.android.vending.BILLING</code>: Used by Google Play Billing for the optional one-time "Remove Ads" purchase. All payment processing is handled securely by Google Play; we never see or store your payment card details.</li>
         </ul>
-        <p>The App does NOT request camera, microphone, contacts, location, or storage permissions.</p>
+        <p>The App does NOT request camera, microphone, contacts, location, or external storage permissions.</p>
 
         <h2>5. Children's Privacy</h2>
         <p>Our game is designed for general audiences and casual puzzle players. We do not knowingly collect personal information from children under the age of 13 (or under 16 in the European Union). AdMob requests comply with applicable child protection guidelines.</p>
@@ -146,7 +148,7 @@
         <p>If you have any questions or suggestions regarding this Privacy Policy, please contact:</p>
         <ul>
             <li><strong>Developer:</strong> Yashkumar Dayabhai Chothani (Yash Chothani)</li>
-            <li><strong>Email:</strong> chothaniyashkumar@gmail.com / support@zenmahjong.com</li>
+            <li><strong>Email:</strong> <a href="mailto:yashchothani10@gmail.com">yashchothani10@gmail.com</a></li>
             <li><strong>Repository:</strong> <a href="https://github.com/yashchothani/mahjjog" target="_blank" rel="noopener">github.com/yashchothani/mahjjog</a></li>
         </ul>
 
