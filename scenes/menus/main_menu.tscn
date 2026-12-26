@@ -7,73 +7,118 @@
 [ext_resource type="PackedScene" path="res://scenes/dialogs/streak_modal.tscn" id="5_sm"]
 [ext_resource type="PackedScene" path="res://scenes/dialogs/theme_modal.tscn" id="6_thm"]
 [ext_resource type="PackedScene" path="res://scenes/dialogs/feedback_modal.tscn" id="7_fbm"]
+[ext_resource type="Script" path="res://scripts/vfx/imperial_ambient_vfx.gd" id="8_vfx"]
+[ext_resource type="Texture2D" path="res://assets/ui/logo_crest.png" id="9_crest"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_avatar_sage.png" id="10_ic_av"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_streak.png" id="11_ic_str"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_petals.png" id="12_ic_pet"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_support.png" id="13_ic_sup"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_levels_scroll.png" id="14_ic_lvl"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_crown.png" id="15_ic_crw"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_themes.png" id="16_ic_thm"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_calendar.png" id="17_ic_cal"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_guide.png" id="18_ic_gde"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/icon_settings.png" id="19_ic_set"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_play"]
-bg_color = Color(0.14, 0.35, 0.24, 0.95)
+bg_color = Color(0.085, 0.44, 0.285, 0.98)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 4
+border_color = Color(0.955, 0.835, 0.46, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+shadow_color = Color(0, 0, 0, 0.58)
+shadow_size = 10
+shadow_offset = Vector2(0, 5)
+content_margin_left = 32.0
+content_margin_top = 12.0
+content_margin_right = 32.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.078, 0.235, 0.176, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.92, 0.82, 0.45, 0.9)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-shadow_color = Color(0, 0, 0, 0.4)
-shadow_size = 6
-shadow_offset = Vector2(0, 3)
-content_margin_left = 28.0
-content_margin_top = 14.0
-content_margin_right = 28.0
-content_margin_bottom = 14.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_secondary"]
-bg_color = Color(0.08, 0.20, 0.14, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.83, 0.68, 0.28, 0.5)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-content_margin_left = 20.0
-content_margin_top = 10.0
-content_margin_right = 20.0
-content_margin_bottom = 10.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.04, 0.12, 0.08, 0.75)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.83, 0.68, 0.28, 0.3)
+border_width_bottom = 3
+border_color = Color(0.835, 0.68, 0.305, 0.95)
 corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_right = 16
 corner_radius_bottom_left = 16
-content_margin_left = 40.0
-content_margin_top = 30.0
-content_margin_right = 40.0
-content_margin_bottom = 30.0
+shadow_color = Color(0, 0, 0, 0.52)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_top_widget"]
-bg_color = Color(0.06, 0.16, 0.11, 0.88)
+bg_color = Color(0.052, 0.165, 0.125, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.835, 0.68, 0.305, 0.95)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0, 0, 0, 0.44)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 14.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rank_ribbon"]
+bg_color = Color(0.045, 0.135, 0.10, 0.84)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.85, 0.72, 0.35, 0.6)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-content_margin_left = 14.0
+border_color = Color(0.85, 0.72, 0.34, 0.72)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+content_margin_left = 16.0
+content_margin_top = 4.0
+content_margin_right = 16.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_panel"]
+bg_color = Color(0.045, 0.155, 0.118, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_color = Color(0.955, 0.835, 0.46, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+shadow_color = Color(0, 0, 0, 0.65)
+shadow_size = 14
+shadow_offset = Vector2(0, -3)
+content_margin_left = 22.0
 content_margin_top = 6.0
-content_margin_right = 14.0
+content_margin_right = 22.0
 content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_item"]
+bg_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -103,160 +148,461 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.04, 0.1, 0.07, 0.35)
+color = Color(0.03, 0.08, 0.06, 0.14)
 
-[node name="TopBar" type="HBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 14.0
-offset_top = 14.0
-offset_right = -14.0
-offset_bottom = 58.0
-grow_horizontal = 2
-theme_override_constants/separation = 8
-
-[node name="ProfileWidgetBtn" type="Button" parent="TopBar"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
-theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxFlat_top_widget")
-text = "🧘 Zen Explorer"
-
-[node name="Spacer" type="Control" parent="TopBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="SupportWidgetBtn" type="Button" parent="TopBar"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
-theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxFlat_top_widget")
-text = "💬 Ask"
-
-[node name="ThemeWidgetBtn" type="Button" parent="TopBar"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
-theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxFlat_top_widget")
-text = "🎨 Themes"
-
-[node name="StreakWidgetBtn" type="Button" parent="TopBar"]
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
-theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxFlat_top_widget")
-text = "🔥 Streak 🎁"
-
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="AmbientVFX" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_vfx")
+atmosphere_mode = "courtyard"
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = 14.0
+offset_right = -18.0
+offset_bottom = 62.0
+grow_horizontal = 2
+theme_override_constants/separation = 10
+
+[node name="ProfileWidgetBtn" type="Button" parent="TopBar"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.98, 0.93, 0.76, 1)
+theme_override_constants/h_separation = 8
+theme_override_constants/icon_max_width = 34
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_top_widget")
+text = "Zen Explorer • Lv. 1"
+icon = ExtResource("10_ic_av")
+
+[node name="Spacer" type="Control" parent="TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StreakWidgetBtn" type="Button" parent="TopBar"]
+custom_minimum_size = Vector2(78, 46)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.78, 1)
+theme_override_constants/h_separation = 6
+theme_override_constants/icon_max_width = 26
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_top_widget")
+text = "0"
+icon = ExtResource("11_ic_str")
+
+[node name="PetalsWidgetBtn" type="Button" parent="TopBar"]
+custom_minimum_size = Vector2(92, 46)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.78, 1)
+theme_override_constants/h_separation = 6
+theme_override_constants/icon_max_width = 26
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_top_widget")
+text = "0"
+icon = ExtResource("12_ic_pet")
+
+[node name="SupportWidgetBtn" type="Button" parent="TopBar"]
+custom_minimum_size = Vector2(48, 46)
+layout_mode = 2
+tooltip_text = "Ask EmberByte Studios"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.78, 1)
+theme_override_constants/icon_max_width = 30
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_top_widget")
+icon = ExtResource("13_ic_sup")
+icon_alignment = 1
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 48.0
+offset_bottom = -74.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="VBox" type="VBoxContainer" parent="CenterContainer"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 22
+theme_override_constants/separation = 14
 
-[node name="LogoPanel" type="PanelContainer" parent="CenterContainer/VBox"]
+[node name="CrestWrap" type="CenterContainer" parent="CenterContainer/VBox"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+mouse_filter = 2
 
-[node name="LogoVBox" type="VBoxContainer" parent="CenterContainer/VBox/LogoPanel"]
+[node name="LogoCrest" type="TextureRect" parent="CenterContainer/VBox/CrestWrap"]
+custom_minimum_size = Vector2(450, 250)
 layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 4
+mouse_filter = 2
+texture = ExtResource("9_crest")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Title" type="Label" parent="CenterContainer/VBox/LogoPanel/LogoVBox"]
+[node name="RankRibbon" type="PanelContainer" parent="CenterContainer/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.6)
-theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 46
-text = "ZEN MAHJONG"
-horizontal_alignment = 1
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_rank_ribbon")
 
-[node name="Subtitle" type="Label" parent="CenterContainer/VBox/LogoPanel/LogoVBox"]
+[node name="LoyaltyLabel" type="Label" parent="CenterContainer/VBox/RankRibbon"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.82, 0.74, 1)
-theme_override_font_sizes/font_size = 14
-text = "A TRANQUIL SOLITAIRE EXPERIENCE"
-horizontal_alignment = 1
-
-[node name="StreakLabel" type="Label" parent="CenterContainer/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.88, 0.62, 1)
-theme_override_font_sizes/font_size = 15
-text = "🌿 Tranquil Garden • Daily Streak: 0 Days"
-horizontal_alignment = 1
-
-[node name="LoyaltyLabel" type="Label" parent="CenterContainer/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.94, 0.78, 0.95)
+theme_override_colors/font_color = Color(0.96, 0.89, 0.64, 1)
 theme_override_font_sizes/font_size = 13
-text = "🌱 Zen Seedling • 0 🌸 Petals • 200 Levels"
+text = "Zen Seedling  •  0 Petals  •  0/200 Cleared"
 horizontal_alignment = 1
 
 [node name="MenuButtons" type="VBoxContainer" parent="CenterContainer/VBox"]
-custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 11
+alignment = 1
+theme_override_constants/separation = 14
 
 [node name="ContinueBtn" type="Button" parent="CenterContainer/VBox/MenuButtons"]
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(340, 62)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
-theme_override_font_sizes/font_size = 21
+size_flags_horizontal = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.99, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 22
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_play")
-text = "▶  Play"
+text = "CONTINUE LV. 1  ▶"
 
-[node name="LevelSelectBtn" type="Button" parent="CenterContainer/VBox/MenuButtons"]
-custom_minimum_size = Vector2(0, 46)
+[node name="FeaturedCards" type="HBoxContainer" parent="CenterContainer/VBox/MenuButtons"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secondary")
-text = "🏯  200 Levels & Extra Hard"
+size_flags_horizontal = 4
+alignment = 1
+theme_override_constants/separation = 16
 
-[node name="DailyBtn" type="Button" parent="CenterContainer/VBox/MenuButtons"]
-custom_minimum_size = Vector2(0, 46)
+[node name="LevelSelectBtn" type="Button" parent="CenterContainer/VBox/MenuButtons/FeaturedCards"]
+custom_minimum_size = Vector2(142, 114)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
-theme_override_font_sizes/font_size = 17
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secondary")
-text = "📅  Daily Challenge & Loyalty"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_card")
 
-[node name="TutorialBtn" type="Button" parent="CenterContainer/VBox/MenuButtons"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secondary")
-text = "📖  How to Play & Tile Guide"
+[node name="CardVBox" type="VBoxContainer" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/LevelSelectBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 5
 
-[node name="SettingsBtn" type="Button" parent="CenterContainer/VBox/MenuButtons"]
-custom_minimum_size = Vector2(0, 44)
+[node name="Icon" type="TextureRect" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/LevelSelectBtn/CardVBox"]
+custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn_secondary")
-text = "⚙  Settings & Feedback"
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("14_ic_lvl")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/LevelSelectBtn/CardVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "200 Levels"
+horizontal_alignment = 1
+
+[node name="DailyBtn" type="Button" parent="CenterContainer/VBox/MenuButtons/FeaturedCards"]
+custom_minimum_size = Vector2(142, 114)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_card")
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/DailyBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/DailyBtn/CardVBox"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("15_ic_crw")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/DailyBtn/CardVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Daily Crown"
+horizontal_alignment = 1
+
+[node name="ThemesBtn" type="Button" parent="CenterContainer/VBox/MenuButtons/FeaturedCards"]
+custom_minimum_size = Vector2(142, 114)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_card")
+
+[node name="CardVBox" type="VBoxContainer" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/ThemesBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/ThemesBtn/CardVBox"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("16_ic_thm")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="CenterContainer/VBox/MenuButtons/FeaturedCards/ThemesBtn/CardVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 14
+text = "Themes"
+horizontal_alignment = 1
+
+[node name="BottomDockWrap" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -72.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="BottomDock" type="PanelContainer" parent="BottomDockWrap"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dock_panel")
+
+[node name="DockHBox" type="HBoxContainer" parent="BottomDockWrap/BottomDock"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 18
+
+[node name="DockLevelsBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
+custom_minimum_size = Vector2(74, 54)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_dock_item")
+
+[node name="VBox" type="VBoxContainer" parent="BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn/VBox"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("14_ic_lvl")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
+theme_override_font_sizes/font_size = 11
+text = "Levels"
+horizontal_alignment = 1
+
+[node name="DockDailyBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
+custom_minimum_size = Vector2(74, 54)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_dock_item")
+
+[node name="VBox" type="VBoxContainer" parent="BottomDockWrap/BottomDock/DockHBox/DockDailyBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BottomDockWrap/BottomDock/DockHBox/DockDailyBtn/VBox"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("17_ic_cal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="BottomDockWrap/BottomDock/DockHBox/DockDailyBtn/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
+theme_override_font_sizes/font_size = 11
+text = "Daily"
+horizontal_alignment = 1
+
+[node name="TutorialBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
+custom_minimum_size = Vector2(74, 54)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_dock_item")
+
+[node name="VBox" type="VBoxContainer" parent="BottomDockWrap/BottomDock/DockHBox/TutorialBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BottomDockWrap/BottomDock/DockHBox/TutorialBtn/VBox"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("18_ic_gde")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="BottomDockWrap/BottomDock/DockHBox/TutorialBtn/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
+theme_override_font_sizes/font_size = 11
+text = "Guide"
+horizontal_alignment = 1
+
+[node name="DockSupportBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
+custom_minimum_size = Vector2(74, 54)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_dock_item")
+
+[node name="VBox" type="VBoxContainer" parent="BottomDockWrap/BottomDock/DockHBox/DockSupportBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BottomDockWrap/BottomDock/DockHBox/DockSupportBtn/VBox"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("13_ic_sup")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="BottomDockWrap/BottomDock/DockHBox/DockSupportBtn/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
+theme_override_font_sizes/font_size = 11
+text = "Support"
+horizontal_alignment = 1
+
+[node name="SettingsBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
+custom_minimum_size = Vector2(74, 54)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_dock_item")
+
+[node name="VBox" type="VBoxContainer" parent="BottomDockWrap/BottomDock/DockHBox/SettingsBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BottomDockWrap/BottomDock/DockHBox/SettingsBtn/VBox"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("19_ic_set")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="BottomDockWrap/BottomDock/DockHBox/SettingsBtn/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
+theme_override_font_sizes/font_size = 11
+text = "Settings"
+horizontal_alignment = 1
 
 [node name="VersionLabel" type="Label" parent="."]
 layout_mode = 1
@@ -265,15 +611,15 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -160.0
-offset_top = -30.0
-offset_right = -16.0
-offset_bottom = -10.0
+offset_left = -210.0
+offset_top = -24.0
+offset_right = -14.0
+offset_bottom = -6.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 0.6)
-theme_override_font_sizes/font_size = 12
-text = "Zen Mahjong v1.2.0 • EmberByte Studios"
+theme_override_colors/font_color = Color(0.88, 0.84, 0.72, 0.62)
+theme_override_font_sizes/font_size = 11
+text = "v1.3.0 • EmberByte Studios"
 horizontal_alignment = 2
 
 [node name="Modals" type="Control" parent="."]
@@ -308,11 +654,15 @@ visible = false
 layout_mode = 1
 
 [connection signal="pressed" from="TopBar/ProfileWidgetBtn" to="." method="_on_profile_pressed"]
-[connection signal="pressed" from="TopBar/SupportWidgetBtn" to="." method="_on_support_pressed"]
-[connection signal="pressed" from="TopBar/ThemeWidgetBtn" to="." method="_on_themes_pressed"]
 [connection signal="pressed" from="TopBar/StreakWidgetBtn" to="." method="_on_streak_pressed"]
+[connection signal="pressed" from="TopBar/PetalsWidgetBtn" to="." method="_on_profile_pressed"]
+[connection signal="pressed" from="TopBar/SupportWidgetBtn" to="." method="_on_support_pressed"]
 [connection signal="pressed" from="CenterContainer/VBox/MenuButtons/ContinueBtn" to="." method="_on_continue_pressed"]
-[connection signal="pressed" from="CenterContainer/VBox/MenuButtons/LevelSelectBtn" to="." method="_on_level_select_pressed"]
-[connection signal="pressed" from="CenterContainer/VBox/MenuButtons/DailyBtn" to="." method="_on_daily_pressed"]
-[connection signal="pressed" from="CenterContainer/VBox/MenuButtons/TutorialBtn" to="." method="_on_tutorial_pressed"]
-[connection signal="pressed" from="CenterContainer/VBox/MenuButtons/SettingsBtn" to="." method="_on_settings_pressed"]
+[connection signal="pressed" from="CenterContainer/VBox/MenuButtons/FeaturedCards/LevelSelectBtn" to="." method="_on_level_select_pressed"]
+[connection signal="pressed" from="CenterContainer/VBox/MenuButtons/FeaturedCards/DailyBtn" to="." method="_on_daily_pressed"]
+[connection signal="pressed" from="CenterContainer/VBox/MenuButtons/FeaturedCards/ThemesBtn" to="." method="_on_themes_pressed"]
+[connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn" to="." method="_on_level_select_pressed"]
+[connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/DockDailyBtn" to="." method="_on_daily_pressed"]
+[connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/TutorialBtn" to="." method="_on_tutorial_pressed"]
+[connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/DockSupportBtn" to="." method="_on_support_pressed"]
+[connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/SettingsBtn" to="." method="_on_settings_pressed"]

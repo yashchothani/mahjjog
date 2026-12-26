@@ -4,6 +4,8 @@ extends Control
 ## (including Extra Hard Tiers 5–8: Levels 81–200) plus Endless Mode (201+).
 ## Dynamically adapts grid columns & card sizes for Phones (Portrait/Landscape) and Tablets.
 
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
+
 @onready var background_rect: TextureRect = $Background
 @onready var top_bar: PanelContainer = $TopBar
 @onready var tier_scroll: ScrollContainer = $TierScroll
@@ -58,6 +60,7 @@ func _lm() -> Node:
 	return null
 
 func _ready() -> void:
+	_apply_imperial_styling()
 	_setup_tier_buttons()
 	_apply_active_theme()
 	_apply_responsive_layout()
@@ -110,6 +113,23 @@ func _apply_responsive_layout() -> void:
 		level_scroll.offset_bottom = -64.0 - bot_pad
 	if grid_container:
 		grid_container.columns = rlm.get_level_grid_columns(self) if (rlm and rlm.has_method("get_level_grid_columns")) else 5
+
+func _apply_imperial_styling() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+	if top_bar:
+		top_bar.add_theme_stylebox_override("panel", ImperialUITheme.make_hud_bar_style(true))
+	if title_label:
+		ImperialUITheme.apply_display_font(title_label, 21, true)
+		title_label.add_theme_color_override("font_color", ImperialUITheme.COL_CHAMPAGNE_TEXT)
+	if back_btn:
+		ImperialUITheme.style_button(back_btn, "pill")
+		ImperialUITheme.attach_button_juice(back_btn, false)
+	if jump_current_btn:
+		ImperialUITheme.style_button(jump_current_btn, "pill")
+		ImperialUITheme.attach_button_juice(jump_current_btn, false)
+	if endless_btn:
+		ImperialUITheme.style_button(endless_btn, "gold")
+		ImperialUITheme.attach_button_juice(endless_btn, false)
 
 func _apply_active_theme() -> void:
 	var sm = _sm()
@@ -374,7 +394,20 @@ func _style_level_button(btn: Button, is_unlocked: bool, is_completed: bool, tie
 		style.border_color = Color(0.50, 0.22, 0.20, 0.4) if is_extra else Color(0.3, 0.3, 0.3, 0.4)
 		
 	btn.add_theme_stylebox_override("normal", style)
-	btn.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88) if is_unlocked else Color(0.55, 0.55, 0.55))
+	if is_unlocked:
+		var hover_st = style.duplicate() as StyleBoxFlat
+		hover_st.bg_color = style.bg_color.lightened(0.10)
+		hover_st.border_color = ImperialUITheme.COL_GOLD_BRIGHT
+		hover_st.shadow_color = Color(0, 0, 0, 0.45)
+		hover_st.shadow_size = 6
+		btn.add_theme_stylebox_override("hover", hover_st)
+		btn.add_theme_stylebox_override("pressed", style)
+		ImperialUITheme.attach_button_juice(btn, false)
+	style.shadow_color = Color(0, 0, 0, 0.36)
+	style.shadow_size = 4
+	style.shadow_offset = Vector2(0, 2)
+	ImperialUITheme.apply_ui_font(btn, 13, "semibold")
+	btn.add_theme_color_override("font_color", Color(0.97, 0.94, 0.86) if is_unlocked else Color(0.55, 0.58, 0.56))
 
 func _on_level_selected(lvl: int) -> void:
 	var am = _am()

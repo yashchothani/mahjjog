@@ -9,6 +9,7 @@ signal closed
 
 const MahjongTileData = preload("res://scripts/data/mahjong_tile_data.gd")
 const TileView = preload("res://scripts/board/tile_view.gd")
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 
 # Tab navigation buttons
 @onready var tab_rules_btn: Button = %TabRulesBtn
@@ -101,6 +102,15 @@ func _am() -> Node:
 	return _get_autoload("AudioManager")
 
 func _ready() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+	add_theme_stylebox_override("panel", ImperialUITheme.make_modal_panel_style())
+	if title_label:
+		ImperialUITheme.apply_display_font(title_label, 22, true)
+	if close_btn_top:
+		ImperialUITheme.style_button(close_btn_top, "close")
+	if close_btn_bottom:
+		ImperialUITheme.style_button(close_btn_bottom, "gold")
+		ImperialUITheme.attach_button_juice(close_btn_bottom, false)
 	_connect_tab_buttons()
 	_build_all_tile_cards()
 	_update_localized_content()

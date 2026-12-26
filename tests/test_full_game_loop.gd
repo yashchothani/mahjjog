@@ -20,10 +20,13 @@ static func run_tests(tree: SceneTree) -> void:
 	tree.root.add_child(menu_scene)
 	menu_scene._ready()
 	
+	assert(menu_scene.has_node("AmbientVFX"), "Menu must have Imperial AmbientVFX layer")
+	assert(menu_scene.has_node("CenterContainer/VBox/CrestWrap/LogoCrest"), "Menu must have sculpted Phoenix LogoCrest")
 	assert(menu_scene.has_node("CenterContainer/VBox/MenuButtons/ContinueBtn"), "Menu must have Play button")
-	assert(menu_scene.has_node("CenterContainer/VBox/MenuButtons/LevelSelectBtn"), "Menu must have Level Select button")
-	assert(menu_scene.has_node("CenterContainer/VBox/MenuButtons/DailyBtn"), "Menu must have Daily Challenge button")
-	assert(menu_scene.has_node("CenterContainer/VBox/MenuButtons/SettingsBtn"), "Menu must have Settings button")
+	assert(menu_scene.has_node("CenterContainer/VBox/MenuButtons/FeaturedCards/LevelSelectBtn"), "Menu must have Level Select card")
+	assert(menu_scene.has_node("CenterContainer/VBox/MenuButtons/FeaturedCards/DailyBtn"), "Menu must have Daily Crown card")
+	assert(menu_scene.has_node("CenterContainer/VBox/MenuButtons/FeaturedCards/ThemesBtn"), "Menu must have Themes card")
+	assert(menu_scene.has_node("BottomDockWrap/BottomDock/DockHBox/SettingsBtn"), "Menu must have Settings dock button")
 	assert(menu_scene.has_node("Modals/TutorialModal"), "Menu must have Tutorial modal")
 	
 	menu_scene._on_tutorial_pressed()

@@ -5,6 +5,8 @@ extends PanelContainer
 ## Displays the 7-day reward track, Monthly Daily Challenge calendar + trophies (Bronze/Silver/Gold),
 ## and launches today's unique seeded Daily Puzzle.
 
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
+
 signal closed
 signal reward_claimed(hints_awarded: int)
 
@@ -48,6 +50,18 @@ func _gm() -> Node:
 	return _get_autoload("GameManager")
 
 func _ready() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+	add_theme_stylebox_override("panel", ImperialUITheme.make_modal_panel_style())
+	if title_label:
+		ImperialUITheme.apply_display_font(title_label, 21, true)
+	if close_btn:
+		ImperialUITheme.style_button(close_btn, "close")
+	if claim_btn:
+		ImperialUITheme.style_button(claim_btn, "gold")
+		ImperialUITheme.attach_button_juice(claim_btn, false)
+	if play_daily_btn:
+		ImperialUITheme.style_button(play_daily_btn, "hero")
+		ImperialUITheme.attach_button_juice(play_daily_btn, true)
 	if close_btn and not close_btn.pressed.is_connected(_on_close_pressed):
 		close_btn.pressed.connect(_on_close_pressed)
 	if claim_btn and not claim_btn.pressed.is_connected(_on_claim_pressed):

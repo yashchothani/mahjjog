@@ -1,28 +1,37 @@
 extends Control
 
-## Controller for the Zen Mahjong Main Menu.
-## Manages navigation, top bar player profile, themes, daily streak calendar widgets,
-## active theme atmosphere, and AdMob banner visibility.
+## Controller for the Concept 2 "Imperial Jade & Lacquer" Main Menu.
+## Manages sculpted phoenix crest idle motion, gold-sheen hero CTA, ornate featured cards,
+## curved 5-icon Imperial Dock, top HUD status pills, living courtyard VFX, and responsive scaling.
+
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 
 @onready var background_rect: TextureRect = $Background
 @onready var overlay_vignette: ColorRect = $OverlayVignette
 @onready var top_bar: HBoxContainer = get_node_or_null("TopBar") as HBoxContainer
 @onready var profile_widget_btn: Button = get_node_or_null("TopBar/ProfileWidgetBtn") as Button
-@onready var support_widget_btn: Button = get_node_or_null("TopBar/SupportWidgetBtn") as Button
-@onready var theme_widget_btn: Button = get_node_or_null("TopBar/ThemeWidgetBtn") as Button
 @onready var streak_widget_btn: Button = get_node_or_null("TopBar/StreakWidgetBtn") as Button
-@onready var main_vbox: VBoxContainer = get_node_or_null("CenterContainer/VBox") as VBoxContainer
-@onready var menu_buttons: VBoxContainer = get_node_or_null("CenterContainer/VBox/MenuButtons") as VBoxContainer
-@onready var loyalty_label: Label = get_node_or_null("CenterContainer/VBox/LoyaltyLabel") as Label
+@onready var petals_widget_btn: Button = get_node_or_null("TopBar/PetalsWidgetBtn") as Button
+@onready var support_widget_btn: Button = get_node_or_null("TopBar/SupportWidgetBtn") as Button
 
+@onready var center_container: CenterContainer = get_node_or_null("CenterContainer") as CenterContainer
+@onready var main_vbox: VBoxContainer = get_node_or_null("CenterContainer/VBox") as VBoxContainer
+@onready var logo_crest: TextureRect = get_node_or_null("CenterContainer/VBox/CrestWrap/LogoCrest") as TextureRect
+@onready var loyalty_label: Label = get_node_or_null("CenterContainer/VBox/RankRibbon/LoyaltyLabel") as Label
+@onready var menu_buttons: VBoxContainer = get_node_or_null("CenterContainer/VBox/MenuButtons") as VBoxContainer
 @onready var continue_btn: Button = $CenterContainer/VBox/MenuButtons/ContinueBtn
-@onready var level_select_btn: Button = $CenterContainer/VBox/MenuButtons/LevelSelectBtn
-@onready var daily_btn: Button = $CenterContainer/VBox/MenuButtons/DailyBtn
-@onready var tutorial_btn: Button = $CenterContainer/VBox/MenuButtons/TutorialBtn
-@onready var settings_btn: Button = $CenterContainer/VBox/MenuButtons/SettingsBtn
-@onready var streak_label: Label = $CenterContainer/VBox/StreakLabel
-@onready var title_label: Label = $CenterContainer/VBox/LogoPanel/LogoVBox/Title
-@onready var subtitle_label: Label = $CenterContainer/VBox/LogoPanel/LogoVBox/Subtitle
+@onready var featured_cards: HBoxContainer = get_node_or_null("CenterContainer/VBox/MenuButtons/FeaturedCards") as HBoxContainer
+@onready var level_select_btn: Button = $CenterContainer/VBox/MenuButtons/FeaturedCards/LevelSelectBtn
+@onready var daily_btn: Button = $CenterContainer/VBox/MenuButtons/FeaturedCards/DailyBtn
+@onready var themes_btn: Button = $CenterContainer/VBox/MenuButtons/FeaturedCards/ThemesBtn
+
+@onready var bottom_dock_wrap: CenterContainer = get_node_or_null("BottomDockWrap") as CenterContainer
+@onready var dock_hbox: HBoxContainer = get_node_or_null("BottomDockWrap/BottomDock/DockHBox") as HBoxContainer
+@onready var dock_levels_btn: Button = get_node_or_null("BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn") as Button
+@onready var dock_daily_btn: Button = get_node_or_null("BottomDockWrap/BottomDock/DockHBox/DockDailyBtn") as Button
+@onready var tutorial_btn: Button = $BottomDockWrap/BottomDock/DockHBox/TutorialBtn
+@onready var dock_support_btn: Button = get_node_or_null("BottomDockWrap/BottomDock/DockHBox/DockSupportBtn") as Button
+@onready var settings_btn: Button = $BottomDockWrap/BottomDock/DockHBox/SettingsBtn
 @onready var version_label: Label = $VersionLabel
 
 @onready var tutorial_modal: PanelContainer = $Modals/TutorialModal
@@ -30,6 +39,9 @@ extends Control
 @onready var streak_modal: Control = get_node_or_null("Modals/StreakModal") as Control
 @onready var theme_modal: Control = get_node_or_null("Modals/ThemeModal") as Control
 @onready var feedback_modal: Control = get_node_or_null("Modals/FeedbackModal") as Control
+
+var _cta_sheen_mat: ShaderMaterial = null
+var _crest_bob_tween: Tween = null
 
 func _get_autoload(autoload_name: String) -> Node:
 	var tree = Engine.get_main_loop() as SceneTree
@@ -71,71 +83,163 @@ func _get_tutorial_modal() -> PanelContainer:
 	return get_node_or_null("Modals/TutorialModal") as PanelContainer
 
 func _ready() -> void:
+	_apply_imperial_styling()
+
 	var tut_modal = _get_tutorial_modal()
 	if tut_modal:
 		tut_modal.hide()
 		if tut_modal.has_signal("closed"):
 			if not tut_modal.closed.is_connected(_on_tutorial_close_pressed):
 				tut_modal.closed.connect(_on_tutorial_close_pressed)
-				
+
 	if profile_modal:
 		profile_modal.hide()
 		if profile_modal.has_signal("profile_saved"):
 			if not profile_modal.profile_saved.is_connected(_update_ui_state):
 				profile_modal.profile_saved.connect(_update_ui_state)
-				
+
 	if streak_modal:
 		streak_modal.hide()
 		if streak_modal.has_signal("reward_claimed"):
 			if not streak_modal.reward_claimed.is_connected(_on_streak_reward_claimed):
 				streak_modal.reward_claimed.connect(_on_streak_reward_claimed)
-				
+
 	if theme_modal:
 		theme_modal.hide()
 		if theme_modal.has_signal("theme_selected"):
 			if not theme_modal.theme_selected.is_connected(_on_theme_changed_signal):
 				theme_modal.theme_selected.connect(_on_theme_changed_signal)
-				
+
 	if feedback_modal:
 		feedback_modal.hide()
-				
+
 	_apply_active_theme()
 	_apply_responsive_layout()
 	_update_ui_state()
-	
+	_start_crest_float_animation()
+
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	if rlm and rlm.has_signal("layout_changed") and not rlm.layout_changed.is_connected(_on_layout_changed):
 		rlm.layout_changed.connect(_on_layout_changed)
-	
+
 	var am = _am()
 	if am and am.has_method("play_menu_music"):
 		am.play_menu_music()
-	
-	# Activate Banner Ad on Main Menu (auto-suppressed if Remove Ads owned)
+
 	var ads = _ads()
 	if ads and ads.has_method("ensure_banner_visible"):
 		ads.ensure_banner_visible(false)
-	
+
 	var lm = _lm()
 	if lm and lm.has_signal("language_changed"):
 		if not lm.language_changed.is_connected(_on_language_changed_signal):
 			lm.language_changed.connect(_on_language_changed_signal)
-			
+
 	var sm = _sm()
-	if sm and sm.has_signal("theme_changed"):
-		if not sm.theme_changed.is_connected(_on_theme_changed_signal):
+	if sm:
+		if sm.has_signal("theme_changed") and not sm.theme_changed.is_connected(_on_theme_changed_signal):
 			sm.theme_changed.connect(_on_theme_changed_signal)
+		if sm.has_signal("settings_changed") and not sm.settings_changed.is_connected(_on_settings_changed):
+			sm.settings_changed.connect(_on_settings_changed)
 
 func _exit_tree() -> void:
+	if _crest_bob_tween and _crest_bob_tween.is_valid():
+		_crest_bob_tween.kill()
+	_crest_bob_tween = null
 	var lm = _lm()
 	if lm and lm.has_signal("language_changed") and lm.language_changed.is_connected(_on_language_changed_signal):
 		lm.language_changed.disconnect(_on_language_changed_signal)
 	var sm = _sm()
-	if sm and sm.has_signal("theme_changed") and sm.theme_changed.is_connected(_on_theme_changed_signal):
-		sm.theme_changed.disconnect(_on_theme_changed_signal)
+	if sm:
+		if sm.has_signal("theme_changed") and sm.theme_changed.is_connected(_on_theme_changed_signal):
+			sm.theme_changed.disconnect(_on_theme_changed_signal)
+		if sm.has_signal("settings_changed") and sm.settings_changed.is_connected(_on_settings_changed):
+			sm.settings_changed.disconnect(_on_settings_changed)
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
 		rlm.layout_changed.disconnect(_on_layout_changed)
+
+func _apply_imperial_styling() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+
+	var sm = _sm()
+	var reduced := bool(sm.get_setting("reduced_motion", false)) if sm else false
+
+	# Top Bar Imperial Lacquer Pills
+	for pill in [profile_widget_btn, streak_widget_btn, petals_widget_btn, support_widget_btn]:
+		if pill:
+			ImperialUITheme.style_button(pill, "pill")
+			ImperialUITheme.attach_button_juice(pill, false)
+	if profile_widget_btn:
+		profile_widget_btn.add_theme_constant_override("icon_max_width", 34)
+	if support_widget_btn:
+		var sup_n = ImperialUITheme.make_lacquer_pill_style("normal", 23)
+		sup_n.content_margin_left = 7.0
+		sup_n.content_margin_right = 7.0
+		sup_n.content_margin_top = 6.0
+		sup_n.content_margin_bottom = 6.0
+		var sup_h = ImperialUITheme.make_lacquer_pill_style("hover", 23)
+		sup_h.content_margin_left = 7.0
+		sup_h.content_margin_right = 7.0
+		sup_h.content_margin_top = 6.0
+		sup_h.content_margin_bottom = 6.0
+		support_widget_btn.add_theme_stylebox_override("normal", sup_n)
+		support_widget_btn.add_theme_stylebox_override("hover", sup_h)
+		support_widget_btn.add_theme_stylebox_override("pressed", sup_n)
+		support_widget_btn.add_theme_constant_override("icon_max_width", 30)
+
+	# Hero 3D Emerald & Gold CTA with animated gold sheen shader
+	if continue_btn:
+		ImperialUITheme.style_button(continue_btn, "hero")
+		_cta_sheen_mat = ImperialUITheme.make_gold_sheen_material(reduced)
+		if _cta_sheen_mat:
+			continue_btn.material = _cta_sheen_mat
+		ImperialUITheme.attach_button_juice(continue_btn, true)
+
+	# 3 Ornate Imperial Action Cards
+	for card in [level_select_btn, daily_btn, themes_btn]:
+		if card:
+			ImperialUITheme.style_button(card, "card")
+			ImperialUITheme.attach_button_juice(card, false)
+			var lbl := card.get_node_or_null("CardVBox/Label") as Label
+			if lbl:
+				ImperialUITheme.apply_ui_font(lbl, 14, "bold")
+
+	# Curved Imperial 5-Icon Bottom Dock
+	for dock_btn in [dock_levels_btn, dock_daily_btn, tutorial_btn, dock_support_btn, settings_btn]:
+		if dock_btn:
+			ImperialUITheme.style_button(dock_btn, "dock")
+			ImperialUITheme.attach_button_juice(dock_btn, false)
+			var dlbl := dock_btn.get_node_or_null("VBox/Label") as Label
+			if dlbl:
+				ImperialUITheme.apply_ui_font(dlbl, 11, "semibold")
+
+	if loyalty_label:
+		ImperialUITheme.apply_ui_font(loyalty_label, 13, "semibold")
+	if version_label:
+		ImperialUITheme.apply_ui_font(version_label, 11, "medium")
+
+func _start_crest_float_animation() -> void:
+	if _crest_bob_tween and _crest_bob_tween.is_valid():
+		_crest_bob_tween.kill()
+	_crest_bob_tween = null
+	if not logo_crest or not is_inside_tree():
+		return
+	var sm = _sm()
+	var reduced := bool(sm.get_setting("reduced_motion", false)) if sm else false
+	logo_crest.position.y = 0.0
+	if reduced:
+		return
+	_crest_bob_tween = create_tween().set_loops()
+	_crest_bob_tween.tween_property(logo_crest, "position:y", -5.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_crest_bob_tween.tween_property(logo_crest, "position:y", 3.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _on_settings_changed() -> void:
+	var sm = _sm()
+	var reduced := bool(sm.get_setting("reduced_motion", false)) if sm else false
+	if _cta_sheen_mat:
+		_cta_sheen_mat.set_shader_parameter("reduced_motion", 1.0 if reduced else 0.0)
+	_start_crest_float_animation()
 
 func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
 	_apply_responsive_layout()
@@ -144,22 +248,69 @@ func _apply_responsive_layout() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
 	var safe = rlm.safe_insets if rlm else {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
-	var compact_w = vp_size.x < 640.0
-	var compact_h = vp_size.y < 520.0
-	
+	var compact_w = vp_size.x < 620.0
+	var compact_h = vp_size.y < 540.0
+	var top_pad = float(safe["top"])
+	var bot_pad = float(safe["bottom"])
+
 	if top_bar:
-		top_bar.offset_top = 12.0 + float(safe["top"])
-		top_bar.offset_bottom = top_bar.offset_top + 44.0
-		top_bar.offset_left = 12.0 + float(safe["left"])
-		top_bar.offset_right = -12.0 - float(safe["right"])
-	if menu_buttons:
-		var btn_w = clampf(vp_size.x - 48.0, 260.0, 380.0) if compact_w else 330.0
-		menu_buttons.custom_minimum_size = Vector2(btn_w, 0)
-		menu_buttons.add_theme_constant_override("separation", 7 if compact_h else 11)
+		top_bar.offset_top = 12.0 + top_pad
+		top_bar.offset_bottom = top_bar.offset_top + 46.0
+		top_bar.offset_left = 14.0 + float(safe["left"])
+		top_bar.offset_right = -14.0 - float(safe["right"])
+		top_bar.add_theme_constant_override("separation", 6 if compact_w else 10)
+
+	if bottom_dock_wrap:
+		bottom_dock_wrap.offset_bottom = -bot_pad
+		bottom_dock_wrap.offset_top = (-62.0 if compact_h else -72.0) - bot_pad
+
+	if center_container:
+		center_container.offset_top = top_pad + (54.0 if compact_h else 62.0)
+		center_container.offset_bottom = -(66.0 if compact_h else 78.0) - bot_pad
+
 	if main_vbox:
-		main_vbox.add_theme_constant_override("separation", 8 if compact_h else 18)
-	if title_label:
-		title_label.add_theme_font_size_override("font_size", 32 if compact_w or compact_h else 46)
+		main_vbox.add_theme_constant_override("separation", 8 if compact_h else 14)
+
+	if logo_crest:
+		if compact_h:
+			logo_crest.custom_minimum_size = Vector2(280, 158)
+		elif compact_w:
+			var cw = clampf(vp_size.x - 36.0, 280.0, 420.0)
+			logo_crest.custom_minimum_size = Vector2(cw, cw * 0.58)
+		else:
+			logo_crest.custom_minimum_size = Vector2(460, 256)
+
+	if continue_btn:
+		var cta_w = clampf(vp_size.x - 42.0, 280.0, 396.0) if compact_w else (310.0 if compact_h else 356.0)
+		var cta_h = 52.0 if compact_h else 62.0
+		continue_btn.custom_minimum_size = Vector2(cta_w, cta_h)
+		ImperialUITheme.apply_display_font(continue_btn, 19 if compact_w else (18 if compact_h else 22), true)
+
+	if featured_cards:
+		featured_cards.add_theme_constant_override("separation", 10 if compact_w else 16)
+		var card_w = clampf((vp_size.x - 52.0) / 3.0, 102.0, 134.0) if compact_w else (126.0 if compact_h else 148.0)
+		var card_h = 84.0 if compact_h else (112.0 if compact_w else 118.0)
+		var ic_sz = 40.0 if compact_h else (52.0 if compact_w else 58.0)
+		for card in [level_select_btn, daily_btn, themes_btn]:
+			if card:
+				card.custom_minimum_size = Vector2(card_w, card_h)
+				var ic := card.get_node_or_null("CardVBox/Icon") as TextureRect
+				if ic:
+					ic.custom_minimum_size = Vector2(ic_sz, ic_sz)
+				var lbl := card.get_node_or_null("CardVBox/Label") as Label
+				if lbl:
+					ImperialUITheme.apply_ui_font(lbl, 13 if compact_w else (12 if compact_h else 14), "bold")
+
+	if dock_hbox:
+		dock_hbox.add_theme_constant_override("separation", 6 if compact_w else 20)
+		var dw = clampf((vp_size.x - 56.0) / 5.0, 62.0, 82.0) if compact_w else 78.0
+		var dh = 46.0 if compact_h else 54.0
+		for db in [dock_levels_btn, dock_daily_btn, tutorial_btn, dock_support_btn, settings_btn]:
+			if db:
+				db.custom_minimum_size = Vector2(dw, dh)
+
+	if version_label:
+		version_label.visible = vp_size.x >= 780.0
 
 func _on_streak_reward_claimed(_hints: int) -> void:
 	_update_ui_state()
@@ -176,83 +327,83 @@ func _apply_active_theme() -> void:
 	if background_rect:
 		background_rect.modulate = td.get("bg_tint", Color(1, 1, 1, 1))
 	if overlay_vignette:
-		overlay_vignette.color = td.get("vignette_color", Color(0.04, 0.1, 0.07, 0.35))
+		var vc: Color = td.get("vignette_color", Color(0.03, 0.08, 0.06, 0.14))
+		# Keep courtyard bright & luminous while still honoring theme color shifts
+		overlay_vignette.color = Color(vc.r, vc.g, vc.b, minf(vc.a, 0.24))
+
+func _format_number(n: int) -> String:
+	var s := str(n)
+	if s.length() <= 3:
+		return s
+	var out := ""
+	var count := 0
+	for i in range(s.length() - 1, -1, -1):
+		if count > 0 and count % 3 == 0:
+			out = "," + out
+		out = s[i] + out
+		count += 1
+	return out
+
+func _set_card_label(btn: Button, text_val: String) -> void:
+	if not btn:
+		return
+	var lbl := btn.get_node_or_null("CardVBox/Label") as Label
+	if lbl:
+		lbl.text = text_val
+
+func _set_dock_label(btn: Button, text_val: String) -> void:
+	if not btn:
+		return
+	var lbl := btn.get_node_or_null("VBox/Label") as Label
+	if lbl:
+		lbl.text = text_val
 
 func _update_ui_state() -> void:
 	var sm = _sm()
 	var lm = _lm()
-	
-	var c_btn = continue_btn if continue_btn != null else get_node_or_null("CenterContainer/VBox/MenuButtons/ContinueBtn") as Button
-	var ls_btn = level_select_btn if level_select_btn != null else get_node_or_null("CenterContainer/VBox/MenuButtons/LevelSelectBtn") as Button
-	var d_btn = daily_btn if daily_btn != null else get_node_or_null("CenterContainer/VBox/MenuButtons/DailyBtn") as Button
-	var tut_btn = tutorial_btn if tutorial_btn != null else get_node_or_null("CenterContainer/VBox/MenuButtons/TutorialBtn") as Button
-	var set_btn = settings_btn if settings_btn != null else get_node_or_null("CenterContainer/VBox/MenuButtons/SettingsBtn") as Button
-	var s_lbl = streak_label if streak_label != null else get_node_or_null("CenterContainer/VBox/StreakLabel") as Label
-	var t_lbl = title_label if title_label != null else get_node_or_null("CenterContainer/VBox/LogoPanel/LogoVBox/Title") as Label
-	var sub_lbl = subtitle_label if subtitle_label != null else get_node_or_null("CenterContainer/VBox/LogoPanel/LogoVBox/Subtitle") as Label
-	var v_lbl = version_label if version_label != null else get_node_or_null("VersionLabel") as Label
-	
-	var p_widget = profile_widget_btn if profile_widget_btn != null else get_node_or_null("TopBar/ProfileWidgetBtn") as Button
-	var th_widget = theme_widget_btn if theme_widget_btn != null else get_node_or_null("TopBar/ThemeWidgetBtn") as Button
-	var s_widget = streak_widget_btn if streak_widget_btn != null else get_node_or_null("TopBar/StreakWidgetBtn") as Button
-	
-	var max_lvl = sm.progress.get("max_unlocked_level", 1) if sm else 1
-	var streak = sm.get_daily_streak() if sm else 0
-	
-	# Profile widget
-	if p_widget and sm:
-		var p_name = sm.get_player_name()
-		var av_id = sm.get_avatar_id()
-		var defs = sm.AVATAR_DEFS
-		var av_icon = defs[av_id]["icon"] if (av_id >= 0 and av_id < defs.size()) else "🧘"
-		p_widget.text = "%s %s ✏️" % [av_icon, p_name]
-		
-	# Theme widget
-	if th_widget and sm and sm.has_method("get_active_theme_def"):
-		var td = sm.get_active_theme_def()
-		var th_lbl = lm.get_text("BTN_THEMES_SHORT", "Themes") if lm else "Themes"
-		th_widget.text = "%s %s" % [td.get("icon", "🎨"), th_lbl]
-		
-	# Streak widget
-	if s_widget:
-		if streak > 0:
-			s_widget.text = "🔥 %d Day Streak 🎁" % streak
-		else:
-			s_widget.text = "🔥 Day Streak 🎁"
-	
-	# Loyalty summary pill
-	if loyalty_label and sm and sm.has_method("get_loyalty_info"):
+
+	var max_lvl: int = int(sm.progress.get("max_unlocked_level", 1)) if sm else 1
+	var streak: int = sm.get_daily_streak() if sm else 0
+	var completed_cnt: int = sm.progress.get("completed_levels", {}).size() if sm else 0
+	var petals: int = int(sm.progress.get("zen_petals", 0)) if sm else 0
+	var tier_name: String = "Zen Seedling"
+	if sm and sm.has_method("get_loyalty_info"):
 		var li = sm.get_loyalty_info()
-		var completed_cnt = sm.progress.get("completed_levels", {}).size()
-		loyalty_label.text = "%s %s • %d 🌸 Petals • %d/200 Cleared" % [
-			li["tier_icon"], li["tier_name"], int(li["petals"]), completed_cnt
-		]
-	
+		petals = int(li["petals"])
+		tier_name = str(li["tier_name"])
+
+	# Top Bar Imperial Status Pills (Zero raw OS emojis!)
+	if profile_widget_btn and sm:
+		var p_name = sm.get_player_name()
+		profile_widget_btn.text = "%s  •  LV. %d" % [p_name, max_lvl]
+
+	if streak_widget_btn:
+		streak_widget_btn.text = "%d" % streak
+
+	if petals_widget_btn:
+		petals_widget_btn.text = _format_number(petals)
+
+	if loyalty_label:
+		loyalty_label.text = "%s  •  %s Petals  •  %d/200 Cleared" % [tier_name, _format_number(petals), completed_cnt]
+
+	if continue_btn:
+		if max_lvl > 1:
+			continue_btn.text = "CONTINUE LV. %d  ▶" % max_lvl
+		else:
+			continue_btn.text = "PLAY LEVEL 1  ▶"
+
 	if lm:
-		if t_lbl: t_lbl.text = lm.get_text("APP_TITLE", "ZEN MAHJONG")
-		if sub_lbl: sub_lbl.text = lm.get_text("APP_SUBTITLE", "A TRANQUIL SOLITAIRE EXPERIENCE")
-		if ls_btn: ls_btn.text = lm.get_text("BTN_LEVEL_SELECT", "🏯  Level Selection") + " (200)"
-		if d_btn: d_btn.text = lm.get_text("BTN_DAILY", "📅  Daily Challenge")
-		if tut_btn: tut_btn.text = lm.get_text("BTN_TUTORIAL", "📖  How to Play")
-		if set_btn: set_btn.text = lm.get_text("BTN_SETTINGS", "⚙  Settings & Audio")
-		if v_lbl: v_lbl.text = "Zen Mahjong v1.2.0 • EmberByte Studios"
-		
-		if c_btn:
-			if max_lvl > 1:
-				c_btn.text = lm.format_text("BTN_CONTINUE", [max_lvl])
-			else:
-				c_btn.text = lm.get_text("BTN_PLAY", "▶  Play")
-				
-		if s_lbl:
-			if streak > 0:
-				s_lbl.text = lm.format_text("DAILY_STREAK", [streak])
-			else:
-				s_lbl.text = lm.get_text("DAILY_STREAK_ZERO", "🌿 Tranquil Garden")
-	else:
-		if c_btn:
-			c_btn.text = "▶  Continue (Level %d)" % max_lvl if max_lvl > 1 else "▶  Play"
-		if s_lbl:
-			s_lbl.text = "🌿 Tranquil Garden • Daily Streak: %d Days" % streak if streak > 0 else "🌿 Tranquil Garden"
+		_set_card_label(level_select_btn, "200 Levels")
+		_set_card_label(daily_btn, "Daily Crown")
+		_set_card_label(themes_btn, lm.get_text("BTN_THEMES_SHORT", "Themes"))
+		_set_dock_label(dock_levels_btn, "Levels")
+		_set_dock_label(dock_daily_btn, "Daily")
+		_set_dock_label(tutorial_btn, "Guide")
+		_set_dock_label(dock_support_btn, "Support")
+		_set_dock_label(settings_btn, "Settings")
+
+	if version_label:
+		version_label.text = "Zen Mahjong v1.3.0 • EmberByte Studios"
 
 func _on_language_changed_signal(_new_code: String) -> void:
 	_update_ui_state()

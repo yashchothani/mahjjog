@@ -3,6 +3,8 @@ extends PanelContainer
 
 ## Controller for the Zen Theme Selector & Rewarded Ad Unlock Modal.
 
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
+
 signal closed
 signal theme_selected(theme_id: String)
 
@@ -31,6 +33,12 @@ func _ads() -> Node:
 	return _get_autoload("AdsManager")
 
 func _ready() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+	add_theme_stylebox_override("panel", ImperialUITheme.make_modal_panel_style())
+	if title_label:
+		ImperialUITheme.apply_display_font(title_label, 21, true)
+	if close_btn:
+		ImperialUITheme.style_button(close_btn, "close")
 	if close_btn and not close_btn.pressed.is_connected(_on_close_pressed):
 		close_btn.pressed.connect(_on_close_pressed)
 	refresh_themes_ui()

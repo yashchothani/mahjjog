@@ -4,6 +4,8 @@ extends PanelContainer
 ## Controller for the Player Profile and Avatar Customization Modal.
 ## Allows players to customize their nickname, select from 8 Zen avatars, and customize frames.
 
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
+
 signal closed
 signal profile_saved
 
@@ -64,6 +66,15 @@ func _am() -> Node:
 	return _get_autoload("AudioManager")
 
 func _ready() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+	add_theme_stylebox_override("panel", ImperialUITheme.make_modal_panel_style())
+	if title_label:
+		ImperialUITheme.apply_display_font(title_label, 21, true)
+	if close_btn:
+		ImperialUITheme.style_button(close_btn, "close")
+	if save_btn:
+		ImperialUITheme.style_button(save_btn, "hero")
+		ImperialUITheme.attach_button_juice(save_btn, true)
 	_connect_events()
 	load_current_profile()
 	_build_avatar_grid()

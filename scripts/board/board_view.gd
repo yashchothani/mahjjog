@@ -17,6 +17,7 @@ const MahjongTileData = preload("res://scripts/data/mahjong_tile_data.gd")
 const BoardLayout = preload("res://scripts/board/board_layout.gd")
 const BoardGenerator = preload("res://scripts/board/board_generator.gd")
 const TileView = preload("res://scripts/board/tile_view.gd")
+const MatchVFX = preload("res://scripts/vfx/match_vfx.gd")
 
 const STEP_X: float = 28.0
 const STEP_Y: float = 37.0
@@ -65,6 +66,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_kill_active_tweens()
+	for fx in _active_fx_nodes:
+		if is_instance_valid(fx):
+			fx.queue_free()
+	_active_fx_nodes.clear()
 	var sm = _get_save_manager()
 	if sm:
 		if sm.has_signal("settings_changed") and sm.settings_changed.is_connected(_on_visual_prefs_changed):
@@ -413,7 +418,9 @@ func _on_tile_clicked(tile: TileView) -> void:
 		_trigger_haptic(12)
 
 func _handle_valid_match(t1: TileView, t2: TileView) -> void:
-	var match_mid = (t1.position + t2.position) * 0.5 + Vector2(TileView.TILE_WIDTH * 0.5, TileView.TILE_HEIGHT * 0.5) * t1.base_scale
+	var half_tile = Vector2(TileView.TILE_WIDTH * 0.5, TileView.TILE_HEIGHT * 0.5) * t1.base_scale
+	var pos1 = t1.position + half_tile
+	var pos2 = t2.position + half_tile
 	
 	undo_stack.append({
 		"pos1": t1.grid_pos,
@@ -450,7 +457,7 @@ func _handle_valid_match(t1: TileView, t2: TileView) -> void:
 	else:
 		_play_sfx("tile_match")
 	_trigger_haptic(20)
-	_spawn_match_burst(match_mid)
+	_spawn_match_burst(pos1, pos2)
 	
 	t1.play_match_animation()
 	t2.play_match_animation()
@@ -472,37 +479,13 @@ func _handle_valid_match(t1: TileView, t2: TileView) -> void:
 		_check_moves_remaining()
 		_update_auto_finish_state()
 
-func _spawn_match_burst(origin: Vector2) -> void:
+func _spawn_match_burst(pos1: Vector2, pos2: Vector2) -> void:
 	if not is_inside_tree():
 		return
 	var sm = _get_save_manager()
 	if sm and bool(sm.get_setting("reduced_motion", false)):
 		return
-	var glyphs = ["✨", "🌸", "✦"]
-	if combo_count >= 3:
-		glyphs = ["✨", "🌸", "🌟", "🍃"]
-	for i in range(glyphs.size()):
-		var fx = Label.new()
-		fx.text = glyphs[i]
-		fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fx.z_index = 90
-		fx.add_theme_font_size_override("font_size", 18 if combo_count >= 3 else 14)
-		fx.position = origin - Vector2(10, 10)
-		add_child(fx)
-		_active_fx_nodes.append(fx)
-		
-		var angle = (TAU / float(glyphs.size())) * float(i) + 0.4
-		var dist = 36.0 + float(i) * 8.0
-		var end_pos = fx.position + Vector2(cos(angle), sin(angle)) * dist + Vector2(0, -14)
-		
-		var tw = create_tween().set_parallel(true)
-		tw.tween_property(fx, "position", end_pos, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(fx, "modulate:a", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.chain().tween_callback(func():
-			_active_fx_nodes.erase(fx)
-			if is_instance_valid(fx):
-				fx.queue_free()
-		)
+	MatchVFX.spawn_match_fx(self, pos1, pos2, combo_count, _active_fx_nodes)
 
 func _check_moves_remaining() -> void:
 	if find_hint_pair().is_empty():

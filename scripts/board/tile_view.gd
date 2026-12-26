@@ -8,6 +8,7 @@ extends Control
 signal tile_clicked(tile_view: TileView)
 
 const MahjongTileData = preload("res://scripts/data/mahjong_tile_data.gd")
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 
 const TILE_WIDTH: float = 56.0
 const TILE_HEIGHT: float = 74.0
@@ -28,6 +29,8 @@ var symbol_label: Label
 var sub_label: Label
 var corner_label: Label
 var highlight_border: ReferenceRect
+var glow_overlay: ColorRect
+var _glow_mat: ShaderMaterial
 var click_button: Button
 
 func _init(p_grid_pos: Vector3i = Vector3i.ZERO, p_data: MahjongTileData = null):
@@ -91,15 +94,18 @@ func _build_visuals() -> void:
 	var border_color: Color = Color(0.28, 0.24, 0.18, 1.0) if large_mode else theme_colors.get("tile_border", Color(0.85, 0.78, 0.65, 1.0))
 	var accent_color: Color = theme_colors.get("accent", Color(0.83, 0.68, 0.28, 1.0))
 		
-	# 1. 3D Depth Base Layer (Theme-matched shadow)
+	# 1. 3D Imperial Jade Depth Base Layer (Lacquer bevel + ambient shadow)
 	var base_style = StyleBoxFlat.new()
 	base_style.bg_color = bevel_color
-	base_style.corner_radius_top_left = 6
-	base_style.corner_radius_top_right = 6
-	base_style.corner_radius_bottom_left = 6
-	base_style.corner_radius_bottom_right = 6
-	base_style.shadow_color = Color(0, 0, 0, 0.42 if large_mode else 0.38)
-	base_style.shadow_size = 4
+	base_style.border_width_right = 1
+	base_style.border_width_bottom = 2
+	base_style.border_color = bevel_color.darkened(0.35)
+	base_style.corner_radius_top_left = 7
+	base_style.corner_radius_top_right = 7
+	base_style.corner_radius_bottom_left = 7
+	base_style.corner_radius_bottom_right = 7
+	base_style.shadow_color = Color(0, 0, 0, 0.52 if large_mode else 0.46)
+	base_style.shadow_size = 5
 	base_style.shadow_offset = Vector2(2, 4)
 	
 	base_panel = Panel.new()
@@ -109,7 +115,7 @@ func _build_visuals() -> void:
 	base_panel.add_theme_stylebox_override("panel", base_style)
 	add_child(base_panel)
 	
-	# 2. Porcelain Face (High-contrast Warm Ivory)
+	# 2. Sculpted Porcelain Face (Luminous Warm Ivory + Gold-Tinted Rim)
 	var face_style = StyleBoxFlat.new()
 	face_style.bg_color = face_color
 	face_style.border_width_left = 2 if large_mode else 1
@@ -117,10 +123,10 @@ func _build_visuals() -> void:
 	face_style.border_width_right = 3 if large_mode else 2
 	face_style.border_width_bottom = 3 if large_mode else 2
 	face_style.border_color = border_color
-	face_style.corner_radius_top_left = 5
-	face_style.corner_radius_top_right = 5
-	face_style.corner_radius_bottom_left = 5
-	face_style.corner_radius_bottom_right = 5
+	face_style.corner_radius_top_left = 6
+	face_style.corner_radius_top_right = 6
+	face_style.corner_radius_bottom_left = 6
+	face_style.corner_radius_bottom_right = 6
 	
 	face_panel = Panel.new()
 	face_panel.position = Vector2.ZERO
@@ -128,12 +134,20 @@ func _build_visuals() -> void:
 	face_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face_panel.add_theme_stylebox_override("panel", face_style)
 	add_child(face_panel)
+
+	# 2b. Subtle ceramic porcelain top-edge gloss sheen
+	var gloss_bar = ColorRect.new()
+	gloss_bar.position = Vector2(4, 3)
+	gloss_bar.size = Vector2(TILE_WIDTH - 8, 12)
+	gloss_bar.color = Color(1.0, 1.0, 0.98, 0.42)
+	gloss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face_panel.add_child(gloss_bar)
 	
-	# 3. Inner Gold / Accent Inset Hairline Frame
+	# 3. Inner Antique Gold / Accent Inset Hairline Frame
 	var inner_box = ReferenceRect.new()
 	inner_box.position = Vector2(3, 3)
 	inner_box.size = Vector2(TILE_WIDTH - 6, TILE_HEIGHT - 6)
-	inner_box.border_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.45 if large_mode else 0.35)
+	inner_box.border_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.52 if large_mode else 0.42)
 	inner_box.border_width = 1.2 if large_mode else 1.0
 	inner_box.editor_only = false
 	inner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -145,8 +159,8 @@ func _build_visuals() -> void:
 	corner_label.size = Vector2(26 if large_mode else 20, 16 if large_mode else 14)
 	corner_label.text = _get_corner_text()
 	corner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner_label.add_theme_font_size_override("font_size", 12 if large_mode else 9)
-	corner_label.add_theme_color_override("font_color", Color(0.12, 0.12, 0.12, 0.96) if large_mode else Color(0.35, 0.35, 0.35, 0.8))
+	ImperialUITheme.apply_ui_font(corner_label, 12 if large_mode else 9, "bold")
+	corner_label.add_theme_color_override("font_color", Color(0.12, 0.12, 0.12, 0.96) if large_mode else Color(0.32, 0.30, 0.25, 0.85))
 	face_panel.add_child(corner_label)
 	
 	# 5. Main Glyph / Symbol
@@ -163,6 +177,7 @@ func _build_visuals() -> void:
 	symbol_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	symbol_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	symbol_label.text = tile_data.symbol if tile_data else "?"
+	symbol_label.add_theme_font_override("font", ImperialUITheme.get_tile_font())
 	
 	# Adjust font size according to symbol length and Eye-Friendly Large Tile mode
 	var sym_len = symbol_label.text.length()
@@ -195,6 +210,7 @@ func _build_visuals() -> void:
 		sub_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sub_label.text = tile_data.secondary_text
+		sub_label.add_theme_font_override("font", ImperialUITheme.get_tile_font())
 		var sub_font_sz = 16 if large_mode else 14
 		if sub_label.text.length() > 3:
 			sub_font_sz = 12 if large_mode else 10
@@ -206,7 +222,22 @@ func _build_visuals() -> void:
 	else:
 		sub_label = null
 	
-	# 7. Highlight / Selection Border
+	# 7. Animated Rim-Glow Shader Overlay (Selection Gold / Hint Emerald)
+	glow_overlay = ColorRect.new()
+	glow_overlay.position = Vector2(-4, -4)
+	glow_overlay.size = Vector2(TILE_WIDTH + 8, TILE_HEIGHT + 8)
+	glow_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow_overlay.visible = false
+	var glow_sh := load(ImperialUITheme.SHADER_TILE_GLOW) as Shader
+	if glow_sh:
+		_glow_mat = ShaderMaterial.new()
+		_glow_mat.shader = glow_sh
+		glow_overlay.material = _glow_mat
+	else:
+		_glow_mat = null
+	face_panel.add_child(glow_overlay)
+
+	# 7b. Crisp Highlight / Blocker Border
 	highlight_border = ReferenceRect.new()
 	highlight_border.position = Vector2(-2, -2)
 	highlight_border.size = Vector2(TILE_WIDTH + 4, TILE_HEIGHT + 4)
@@ -273,22 +304,36 @@ func update_state() -> void:
 	if click_button:
 		click_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if is_free else Control.CURSOR_ARROW
 		
+	var sm = _get_save_manager()
+	var reduced_motion = bool(sm.get_setting("reduced_motion", false)) if sm else false
 	if is_selected:
 		face_panel.position = Vector2(0, -BEVEL_DEPTH)
 		if highlight_border:
-			highlight_border.border_color = Color(1.0, 0.84, 0.0, 1.0)
+			highlight_border.border_color = Color(1.0, 0.86, 0.30, 1.0)
+		if glow_overlay:
+			glow_overlay.visible = true
+			if _glow_mat:
+				_glow_mat.set_shader_parameter("rim_color", Color(1.0, 0.86, 0.34, 0.96))
+				_glow_mat.set_shader_parameter("reduced_motion", 1.0 if reduced_motion else 0.0)
 		scale = Vector2(base_scale * 1.05, base_scale * 1.05)
 		z_index = grid_pos.z * 10 + 5
 	elif is_hinted:
 		face_panel.position = Vector2.ZERO
 		if highlight_border:
-			highlight_border.border_color = Color(0.2, 0.9, 0.4, 0.95)
+			highlight_border.border_color = Color(0.24, 0.94, 0.52, 0.98)
+		if glow_overlay:
+			glow_overlay.visible = true
+			if _glow_mat:
+				_glow_mat.set_shader_parameter("rim_color", Color(0.24, 0.96, 0.56, 0.96))
+				_glow_mat.set_shader_parameter("reduced_motion", 1.0 if reduced_motion else 0.0)
 		scale = Vector2(base_scale * 1.02, base_scale * 1.02)
 		z_index = grid_pos.z * 10 + 2
 	else:
 		face_panel.position = Vector2.ZERO
 		if highlight_border:
 			highlight_border.border_color = Color(1.0, 0.84, 0.0, 0.0)
+		if glow_overlay:
+			glow_overlay.visible = false
 		scale = Vector2(base_scale, base_scale)
 		z_index = grid_pos.z * 10
 

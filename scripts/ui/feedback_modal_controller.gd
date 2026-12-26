@@ -5,6 +5,8 @@ extends PanelContainer
 ## Lets players submit bug reports, feature requests, level feedback, or questions
 ## directly to our Cloudflare Worker (/api/query), with graceful offline email fallback.
 
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
+
 signal closed
 signal query_submitted(payload: Dictionary, success: bool)
 
@@ -48,6 +50,18 @@ func _get_autoload(autoload_name: String) -> Node:
 	return null
 
 func _ready() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+	add_theme_stylebox_override("panel", ImperialUITheme.make_modal_panel_style())
+	if title_label:
+		ImperialUITheme.apply_display_font(title_label, 20, true)
+	if close_btn:
+		ImperialUITheme.style_button(close_btn, "close")
+	if submit_btn:
+		ImperialUITheme.style_button(submit_btn, "hero")
+		ImperialUITheme.attach_button_juice(submit_btn, true)
+	if email_fallback_btn:
+		ImperialUITheme.style_button(email_fallback_btn, "card")
+		ImperialUITheme.attach_button_juice(email_fallback_btn, false)
 	_populate_categories()
 	if close_btn and not close_btn.pressed.is_connected(_on_close_pressed):
 		close_btn.pressed.connect(_on_close_pressed)

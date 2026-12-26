@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/dialogs/profile_modal.tscn" id="3_pm"]
 [ext_resource type="PackedScene" path="res://scenes/dialogs/theme_modal.tscn" id="4_thm"]
 [ext_resource type="PackedScene" path="res://scenes/dialogs/feedback_modal.tscn" id="5_fbm"]
+[ext_resource type="Script" path="res://scripts/vfx/imperial_ambient_vfx.gd" id="6_vfx"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.16, 0.12, 0.96)
@@ -129,6 +130,17 @@ grow_vertical = 2
 texture = ExtResource("2_bg")
 expand_mode = 1
 stretch_mode = 6
+
+[node name="AmbientVFX" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_vfx")
+atmosphere_mode = "table"
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1

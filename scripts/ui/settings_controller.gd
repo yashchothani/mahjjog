@@ -5,6 +5,8 @@ extends Control
 ## Smart Auto-Zoom, Zen Mode (Hide Timer), Daily Streak Reminder, Zen Themes,
 ## Remove Ads IAP + Restore, and Send Feedback support.
 
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
+
 @onready var background_rect: TextureRect = $Background
 @onready var title_label: Label = $CenterContainer/Panel/VBox/Header/Title
 @onready var close_top_btn: Button = $CenterContainer/Panel/VBox/Header/CloseTopBtn
@@ -52,6 +54,24 @@ extends Control
 var _languages_data: Array[Dictionary] = []
 var _is_initializing: bool = true
 
+func _apply_imperial_styling() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+	if settings_panel:
+		settings_panel.add_theme_stylebox_override("panel", ImperialUITheme.make_modal_panel_style())
+	if title_label:
+		ImperialUITheme.apply_display_font(title_label, 22, true)
+		title_label.add_theme_color_override("font_color", ImperialUITheme.COL_CHAMPAGNE_TEXT)
+	if close_top_btn:
+		ImperialUITheme.style_button(close_top_btn, "close")
+		close_top_btn.text = "✕"
+	for btn in [edit_profile_btn, themes_btn, restore_btn, feedback_btn, privacy_btn, back_btn]:
+		if btn:
+			ImperialUITheme.style_button(btn, "card")
+			ImperialUITheme.attach_button_juice(btn, false)
+	if remove_ads_btn:
+		ImperialUITheme.style_button(remove_ads_btn, "gold")
+		ImperialUITheme.attach_button_juice(remove_ads_btn, true)
+
 func _get_autoload(autoload_name: String) -> Node:
 	var tree = Engine.get_main_loop() as SceneTree
 	if tree and tree.root and tree.root.has_node(autoload_name):
@@ -88,6 +108,7 @@ func _lm() -> Node:
 
 func _ready() -> void:
 	_is_initializing = true
+	_apply_imperial_styling()
 	var sm = _sm()
 	var m_sl = music_slider if music_slider != null else get_node_or_null("CenterContainer/Panel/VBox/AudioBox/MusicSlider") as HSlider
 	var s_sl = sfx_slider if sfx_slider != null else get_node_or_null("CenterContainer/Panel/VBox/AudioBox/SFXSlider") as HSlider

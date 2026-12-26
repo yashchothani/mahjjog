@@ -2,7 +2,10 @@ extends Control
 
 ## Controls HUD, Zen Mode timer, Zen Flow combos, Auto-Finish cascade,
 ## real Shuffle power-up, Victory Share, Google Play In-App Review trigger,
-## offline-safe Rewarded Ad gates, and active Zen Theme visuals.
+## offline-safe Rewarded Ad gates, and active Imperial Jade Theme visuals.
+
+const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
+const MatchVFX = preload("res://scripts/vfx/match_vfx.gd")
 
 @onready var background_rect: TextureRect = $Background
 @onready var board_container: Control = $BoardContainer
@@ -144,6 +147,7 @@ func _ready() -> void:
 		if bv.has_signal("user_zoom_changed") and not bv.user_zoom_changed.is_connected(_on_user_zoom_changed):
 			bv.user_zoom_changed.connect(_on_user_zoom_changed)
 	
+	_apply_imperial_styling()
 	_apply_active_theme()
 	_apply_responsive_layout()
 	_apply_zen_timer_visibility()
@@ -250,6 +254,79 @@ func _apply_responsive_layout() -> void:
 			no_moves_modal.offset_right = n_sz.x * 0.5
 			no_moves_modal.offset_top = -n_sz.y * 0.5
 			no_moves_modal.offset_bottom = n_sz.y * 0.5
+
+func _apply_imperial_styling() -> void:
+	ImperialUITheme.apply_imperial_theme(self)
+	var sm = _sm()
+	var reduced := bool(sm.get_setting("reduced_motion", false)) if sm else false
+
+	if top_bar:
+		top_bar.add_theme_stylebox_override("panel", ImperialUITheme.make_hud_bar_style(true))
+	if bottom_bar:
+		bottom_bar.add_theme_stylebox_override("panel", ImperialUITheme.make_hud_bar_style(false))
+	if level_label:
+		ImperialUITheme.apply_display_font(level_label, 19, true)
+		level_label.add_theme_color_override("font_color", ImperialUITheme.COL_CHAMPAGNE_TEXT)
+	if combo_label:
+		ImperialUITheme.apply_display_font(combo_label, 17, true)
+	if pairs_label:
+		ImperialUITheme.apply_ui_font(pairs_label, 16, "bold")
+	if moves_label:
+		ImperialUITheme.apply_ui_font(moves_label, 16, "semibold")
+	if timer_label:
+		ImperialUITheme.apply_ui_font(timer_label, 16, "bold")
+
+	for bar_btn in [pause_btn, undo_btn, hint_btn, restart_btn]:
+		if bar_btn:
+			ImperialUITheme.style_button(bar_btn, "pill")
+			ImperialUITheme.attach_button_juice(bar_btn, false)
+
+	if auto_finish_btn:
+		ImperialUITheme.style_button(auto_finish_btn, "gold")
+		var sheen = ImperialUITheme.make_gold_sheen_material(reduced)
+		if sheen:
+			auto_finish_btn.material = sheen
+		ImperialUITheme.attach_button_juice(auto_finish_btn, true)
+	if reset_zoom_btn:
+		ImperialUITheme.style_button(reset_zoom_btn, "gold")
+		ImperialUITheme.attach_button_juice(reset_zoom_btn, false)
+
+	for modal_path in ["Modals/PauseModal", "Modals/VictoryModal", "Modals/NoMovesModal"]:
+		var m = _get_modal(modal_path)
+		if m:
+			m.add_theme_stylebox_override("panel", ImperialUITheme.make_modal_panel_style())
+			var mt = m.get_node_or_null("VBox/Title") as Label
+			if mt:
+				ImperialUITheme.apply_display_font(mt, 24, true)
+				mt.add_theme_color_override("font_color", ImperialUITheme.COL_CHAMPAGNE_TEXT)
+
+	var next_btn = get_node_or_null("Modals/VictoryModal/VBox/NextLevelBtn") as Button
+	if next_btn:
+		ImperialUITheme.style_button(next_btn, "hero")
+		var n_sheen = ImperialUITheme.make_gold_sheen_material(reduced)
+		if n_sheen:
+			next_btn.material = n_sheen
+		ImperialUITheme.attach_button_juice(next_btn, true)
+
+	for btn_path in [
+		"Modals/PauseModal/VBox/ResumeBtn",
+		"Modals/PauseModal/VBox/RestartLevelBtn",
+		"Modals/PauseModal/VBox/GuideBtn",
+		"Modals/PauseModal/VBox/AskBtn",
+		"Modals/PauseModal/VBox/MenuBtn",
+		"Modals/VictoryModal/VBox/ShareBtn",
+		"Modals/VictoryModal/VBox/ReplayBtn",
+		"Modals/VictoryModal/VBox/VicMenuBtn",
+		"Modals/NoMovesModal/VBox/ShuffleModalBtn",
+		"Modals/NoMovesModal/VBox/UndoModalBtn",
+		"Modals/NoMovesModal/VBox/RestartModalBtn",
+		"Modals/NoMovesModal/VBox/MenuModalBtn"
+	]:
+		var b = get_node_or_null(btn_path) as Button
+		if b:
+			var style_v = "gold" if ("ShareBtn" in btn_path or "ShuffleModalBtn" in btn_path or "ResumeBtn" in btn_path) else "card"
+			ImperialUITheme.style_button(b, style_v)
+			ImperialUITheme.attach_button_juice(b, false)
 
 func _on_theme_changed(_theme_id: String) -> void:
 	_apply_active_theme()
@@ -396,11 +473,10 @@ func _update_tool_button_labels() -> void:
 	
 	var h_btn = hint_btn if hint_btn != null else get_node_or_null("BottomBar/HBox/HintBtn") as Button
 	if h_btn:
-		var base_hint = lm.get_text("HUD_HINT", "💡 Hint") if lm else "💡 Hint"
 		if hints_left > 0:
-			h_btn.text = "%s (%d)" % [base_hint, hints_left]
+			h_btn.text = "Hint (%d)" % hints_left
 		else:
-			h_btn.text = lm.get_text("HUD_HINT_AD", "💡 +3 Hints 🎬") if lm else "💡 +3 Hints 🎬"
+			h_btn.text = "+3 Hints"
 			
 	var sh_btn = get_node_or_null("Modals/NoMovesModal/VBox/ShuffleModalBtn") as Button
 	if sh_btn:
@@ -416,13 +492,13 @@ func _update_localized_strings() -> void:
 		return
 		
 	var p_btn = pause_btn if pause_btn != null else get_node_or_null("TopBar/HBox/PauseBtn") as Button
-	if p_btn: p_btn.text = lm.get_text("HUD_PAUSE", "⏸ Menu")
+	if p_btn: p_btn.text = "Menu"
 	
 	var u_btn = undo_btn if undo_btn != null else get_node_or_null("BottomBar/HBox/UndoBtn") as Button
-	if u_btn: u_btn.text = lm.get_text("HUD_UNDO", "↶ Undo")
+	if u_btn: u_btn.text = "Undo"
 	
 	var r_btn = restart_btn if restart_btn != null else get_node_or_null("BottomBar/HBox/RestartBtn") as Button
-	if r_btn: r_btn.text = lm.get_text("HUD_RESTART", "🔄 Restart")
+	if r_btn: r_btn.text = "Restart"
 	
 	if auto_finish_btn:
 		auto_finish_btn.text = lm.get_text("BTN_AUTO_FINISH", "✨ Auto-Finish Board")
@@ -666,6 +742,7 @@ func _on_board_cleared() -> void:
 	var v_modal = _get_modal("Modals/VictoryModal")
 	if v_modal:
 		_show_modal(v_modal)
+		MatchVFX.spawn_victory_celebration(self)
 		v_modal.modulate.a = 0.0
 		var tw = create_tween()
 		tw.tween_property(v_modal, "modulate:a", 1.0, 0.3)
@@ -744,6 +821,10 @@ func _on_no_moves_left() -> void:
 # --- Modal Management ---
 
 func _show_modal(modal: Control) -> void:
+	if _toast_tween and _toast_tween.is_valid():
+		_toast_tween.kill()
+	if toast_panel:
+		toast_panel.hide()
 	var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 	if backdrop:
 		backdrop.show()
