@@ -16,10 +16,13 @@ extends Control
 
 # Bottom Bar & Floating Helpers
 @onready var bottom_bar: PanelContainer = $BottomBar
+@onready var bottom_hbox: HBoxContainer = $BottomBar/HBox
+@onready var top_bar: PanelContainer = $TopBar
 @onready var undo_btn: Button = $BottomBar/HBox/UndoBtn
 @onready var hint_btn: Button = $BottomBar/HBox/HintBtn
 @onready var restart_btn: Button = $BottomBar/HBox/RestartBtn
 @onready var auto_finish_btn: Button = get_node_or_null("AutoFinishBtn") as Button
+@onready var reset_zoom_btn: Button = get_node_or_null("ResetZoomBtn") as Button
 @onready var toast_panel: PanelContainer = get_node_or_null("ToastPanel") as PanelContainer
 @onready var toast_label: Label = get_node_or_null("ToastPanel/ToastLabel") as Label
 
@@ -28,11 +31,14 @@ extends Control
 @onready var victory_modal: PanelContainer = $Modals/VictoryModal
 @onready var no_moves_modal: PanelContainer = $Modals/NoMovesModal
 @onready var tutorial_modal: PanelContainer = $Modals/TutorialModal
+@onready var feedback_modal: PanelContainer = get_node_or_null("Modals/FeedbackModal") as PanelContainer
 
 # Victory dialog labels
 @onready var victory_time_label: Label = $Modals/VictoryModal/VBox/StatsBox/TimeVal
 @onready var victory_moves_label: Label = $Modals/VictoryModal/VBox/StatsBox/MovesVal
 @onready var star_label: Label = $Modals/VictoryModal/VBox/StarLabel
+@onready var loyalty_reward_label: Label = get_node_or_null("Modals/VictoryModal/VBox/LoyaltyRewardLabel") as Label
+@onready var pulse_card: PanelContainer = get_node_or_null("Modals/VictoryModal/VBox/PulseCard") as PanelContainer
 
 var elapsed_time: float = 0.0
 var is_game_active: bool = false
@@ -42,6 +48,11 @@ var current_level_id: int = 1
 var _last_victory_percentile_str: String = "94.6%"
 var _last_victory_time_str: String = "00:00"
 var _last_victory_max_combo: int = 0
+var _last_victory_pure_seal: bool = false
+var _used_assist_in_level: bool = false
+var _onboarding_steps_remaining: int = 0
+var _last_blocked_toast_msec: int = 0
+var _banner_height_px: int = 0
 var _toast_tween: Tween = null
 
 func _get_autoload(autoload_name: String) -> Node:
@@ -101,11 +112,18 @@ func _ready() -> void:
 		t_modal.hide()
 		if t_modal.has_signal("closed") and not t_modal.closed.is_connected(_on_tutorial_closed):
 			t_modal.closed.connect(_on_tutorial_closed)
+	var f_modal = _get_modal("Modals/FeedbackModal")
+	if f_modal:
+		f_modal.hide()
+		if f_modal.has_signal("closed") and not f_modal.closed.is_connected(_on_feedback_closed):
+			f_modal.closed.connect(_on_feedback_closed)
 	var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 	if backdrop: backdrop.hide()
 	if auto_finish_btn: auto_finish_btn.hide()
+	if reset_zoom_btn: reset_zoom_btn.hide()
 	if toast_panel: toast_panel.hide()
 	if combo_label: combo_label.hide()
+	if pulse_card: pulse_card.hide()
 	
 	var bv = _get_board_view()
 	if bv:
@@ -121,9 +139,18 @@ func _ready() -> void:
 			bv.combo_changed.connect(_on_combo_changed)
 		if bv.has_signal("auto_finish_available_changed") and not bv.auto_finish_available_changed.is_connected(_on_auto_finish_available_changed):
 			bv.auto_finish_available_changed.connect(_on_auto_finish_available_changed)
+		if bv.has_signal("blocked_tile_tapped") and not bv.blocked_tile_tapped.is_connected(_on_blocked_tile_tapped):
+			bv.blocked_tile_tapped.connect(_on_blocked_tile_tapped)
+		if bv.has_signal("user_zoom_changed") and not bv.user_zoom_changed.is_connected(_on_user_zoom_changed):
+			bv.user_zoom_changed.connect(_on_user_zoom_changed)
 	
 	_apply_active_theme()
+	_apply_responsive_layout()
 	_apply_zen_timer_visibility()
+	
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and not rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.connect(_on_layout_changed)
 	
 	var gm = _gm()
 	var level_id = gm.active_level_id if gm else 1
@@ -167,6 +194,62 @@ func _exit_tree() -> void:
 	var ads = _ads()
 	if ads and ads.has_signal("banner_visibility_changed") and ads.banner_visibility_changed.is_connected(_on_banner_visibility_changed):
 		ads.banner_visibility_changed.disconnect(_on_banner_visibility_changed)
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.disconnect(_on_layout_changed)
+
+func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
+	_apply_responsive_layout()
+
+func _apply_responsive_layout() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
+	var safe = rlm.safe_insets if rlm else {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
+	var compact_w = vp_size.x < 600.0
+	var top_pad = float(safe["top"])
+	
+	if top_bar:
+		top_bar.offset_top = top_pad
+		top_bar.offset_bottom = top_pad + 54.0
+	if board_container:
+		board_container.offset_top = top_pad + 56.0
+	if toast_panel:
+		toast_panel.offset_top = top_pad + 64.0
+		toast_panel.offset_bottom = top_pad + 108.0
+		var tw = minf(420.0, vp_size.x - 32.0)
+		toast_panel.offset_left = -tw * 0.5
+		toast_panel.offset_right = tw * 0.5
+	if moves_label:
+		moves_label.visible = not compact_w
+	if level_label:
+		level_label.add_theme_font_size_override("font_size", 15 if compact_w else 20)
+	if pairs_label:
+		pairs_label.add_theme_font_size_override("font_size", 14 if compact_w else 18)
+	if timer_label:
+		timer_label.add_theme_font_size_override("font_size", 14 if compact_w else 18)
+	if bottom_hbox:
+		bottom_hbox.add_theme_constant_override("separation", 12 if compact_w else 44)
+	_adjust_layout_for_banner(_banner_height_px)
+	
+	if rlm and rlm.has_method("get_modal_size"):
+		var v_sz = rlm.get_modal_size(Vector2(450.0, 560.0), self)
+		if victory_modal:
+			victory_modal.offset_left = -v_sz.x * 0.5
+			victory_modal.offset_right = v_sz.x * 0.5
+			victory_modal.offset_top = -v_sz.y * 0.5
+			victory_modal.offset_bottom = v_sz.y * 0.5
+		var p_sz = rlm.get_modal_size(Vector2(360.0, 340.0), self)
+		if pause_modal:
+			pause_modal.offset_left = -p_sz.x * 0.5
+			pause_modal.offset_right = p_sz.x * 0.5
+			pause_modal.offset_top = -p_sz.y * 0.5
+			pause_modal.offset_bottom = p_sz.y * 0.5
+		var n_sz = rlm.get_modal_size(Vector2(380.0, 320.0), self)
+		if no_moves_modal:
+			no_moves_modal.offset_left = -n_sz.x * 0.5
+			no_moves_modal.offset_right = n_sz.x * 0.5
+			no_moves_modal.offset_top = -n_sz.y * 0.5
+			no_moves_modal.offset_bottom = n_sz.y * 0.5
 
 func _on_theme_changed(_theme_id: String) -> void:
 	_apply_active_theme()
@@ -190,19 +273,26 @@ func _on_banner_visibility_changed(vis: bool, height_px: int) -> void:
 		_adjust_layout_for_banner(height_px if vis else 0)
 
 func _adjust_layout_for_banner(height_px: int) -> void:
+	_banner_height_px = height_px
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	var safe_bot = float(rlm.safe_insets["bottom"]) if rlm else 0.0
 	var vp_height = get_viewport().get_visible_rect().size.y if get_viewport() else 720.0
 	var win_height = float(DisplayServer.window_get_size().y)
 	var banner_logical = 0.0
 	if height_px > 0 and win_height > 0.0:
 		banner_logical = clampf(float(height_px) * (vp_height / win_height), 0.0, 96.0)
+	var bot_reserve = maxf(banner_logical, safe_bot)
 	if bottom_bar:
-		bottom_bar.offset_top = -64.0 - banner_logical
-		bottom_bar.offset_bottom = -banner_logical
+		bottom_bar.offset_top = -64.0 - bot_reserve
+		bottom_bar.offset_bottom = -bot_reserve
 	if board_container:
-		board_container.offset_bottom = -66.0 - banner_logical
+		board_container.offset_bottom = -66.0 - bot_reserve
 	if auto_finish_btn:
-		auto_finish_btn.offset_top = -114.0 - banner_logical
-		auto_finish_btn.offset_bottom = -74.0 - banner_logical
+		auto_finish_btn.offset_top = -114.0 - bot_reserve
+		auto_finish_btn.offset_bottom = -74.0 - bot_reserve
+	if reset_zoom_btn:
+		reset_zoom_btn.offset_top = -114.0 - bot_reserve
+		reset_zoom_btn.offset_bottom = -74.0 - bot_reserve
 
 func show_toast(message: String, duration: float = 2.8) -> void:
 	if not toast_panel or not toast_label:
@@ -235,6 +325,8 @@ func start_level(level_id: int) -> void:
 	elapsed_time = 0.0
 	moves_count = 0
 	is_game_active = true
+	_used_assist_in_level = false
+	_onboarding_steps_remaining = 0
 	
 	var p_modal = _get_modal("Modals/PauseModal")
 	if p_modal: p_modal.hide()
@@ -244,10 +336,14 @@ func start_level(level_id: int) -> void:
 	if n_modal: n_modal.hide()
 	var t_modal = _get_modal("Modals/TutorialModal")
 	if t_modal: t_modal.hide()
+	var f_modal = _get_modal("Modals/FeedbackModal")
+	if f_modal: f_modal.hide()
 	var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 	if backdrop: backdrop.hide()
 	if auto_finish_btn: auto_finish_btn.hide()
+	if reset_zoom_btn: reset_zoom_btn.hide()
 	if combo_label: combo_label.hide()
+	if pulse_card: pulse_card.hide()
 	
 	var gm_node = _gm()
 	var is_daily = gm_node.is_daily_challenge if gm_node else false
@@ -262,11 +358,14 @@ func start_level(level_id: int) -> void:
 		am.play_music_for_level(level_id, is_daily)
 	
 	var lm = _lm()
-	var layout_name = BoardLayout.get_layout_by_id(level_id).name
+	var layout = BoardLayout.get_layout_by_id(level_id)
+	var layout_name = layout.name
 	var l_lbl = level_label if level_label != null else get_node_or_null("TopBar/HBox/LevelTitle") as Label
 	if l_lbl:
 		if is_daily:
 			l_lbl.text = "📅 Daily: %s" % layout_name
+		elif BoardLayout.is_extra_hard_level(level_id):
+			l_lbl.text = "🔥 Lv.%d: %s" % [level_id, layout_name]
 		else:
 			var prefix = lm.format_text("LEVEL_LABEL", [level_id]) if lm else "Level %d" % level_id
 			l_lbl.text = "%s: %s" % [prefix, layout_name]
@@ -277,6 +376,17 @@ func start_level(level_id: int) -> void:
 	_apply_zen_timer_visibility()
 	_update_localized_strings()
 	_update_tool_button_labels()
+	
+	# Zero-friction 3-tap Level 1 onboarding OR Extra Hard welcome banner
+	var sm = _sm()
+	if level_id == 1 and not is_daily and sm and not bool(sm.progress.get("tutorial_completed", false)):
+		_onboarding_steps_remaining = 2
+		if bv:
+			bv.request_hint()
+		show_toast("👋 Tap the 2 glowing tiles to make your first Zen match!", 4.5)
+	elif BoardLayout.is_extra_hard_level(level_id) and not is_daily:
+		var layers = BoardLayout.get_max_layer_count(layout)
+		show_toast("🔥 %s Extra Hard • %d Layers • %d Tiles — No hints = 🏅 Gold Seal!" % [layout.tier, layers, layout.positions.size()], 3.6)
 
 func _update_tool_button_labels() -> void:
 	var sm = _sm()
@@ -390,6 +500,36 @@ func _on_move_made(moves: int) -> void:
 			m_lbl.text = lm.format_text("HUD_MOVES", [moves])
 		else:
 			m_lbl.text = "Moves: %d" % moves
+	# Interactive 3-tap Level 1 Onboarding step progression
+	if _onboarding_steps_remaining > 0 and moves > 0:
+		_onboarding_steps_remaining -= 1
+		var bv = _get_board_view()
+		if _onboarding_steps_remaining > 0:
+			if bv: bv.request_hint()
+			show_toast("✨ Great match! Now clear the next highlighted pair!", 3.5)
+		else:
+			var sm = _sm()
+			if sm:
+				sm.progress["tutorial_completed"] = true
+				sm.save_data()
+			show_toast("🌸 You've got it! Match open pairs to clear the garden!", 3.2)
+
+func _on_blocked_tile_tapped(reason: String) -> void:
+	var now = Time.get_ticks_msec()
+	if now - _last_blocked_toast_msec >= 3800:
+		_last_blocked_toast_msec = now
+		show_toast("🔒 " + reason, 2.2)
+
+func _on_user_zoom_changed(zoom_val: float) -> void:
+	if reset_zoom_btn:
+		reset_zoom_btn.visible = (zoom_val > 1.05) and is_game_active
+
+func _on_reset_zoom_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var bv = _get_board_view()
+	if bv and bv.has_method("reset_user_zoom"):
+		bv.reset_user_zoom()
 
 func _on_combo_changed(combo_val: int, _max_combo: int) -> void:
 	if not combo_label:
@@ -442,12 +582,27 @@ func _on_board_cleared() -> void:
 	var bv = _get_board_view()
 	var lvl_id = bv.current_level_id if bv else current_level_id
 	_last_victory_max_combo = bv.max_combo_in_level if bv else 0
+	_last_victory_pure_seal = (not _used_assist_in_level) and (lvl_id >= 81) and not (gm and gm.is_daily_challenge)
 	
 	if sm and bv:
 		if gm and gm.is_daily_challenge:
 			sm.record_daily_challenge_completed(gm.daily_date_string)
 		else:
-			sm.record_level_completion(lvl_id, elapsed_time, moves_count, stars)
+			sm.record_level_completion(lvl_id, elapsed_time, moves_count, stars, _used_assist_in_level)
+			
+	if loyalty_reward_label and sm and sm.has_method("get_loyalty_info"):
+		var li = sm.get_loyalty_info()
+		if _last_victory_pure_seal:
+			loyalty_reward_label.text = "🏅 Pure Gold Seal! +35 🌸 Petals (%s %s)" % [li["tier_icon"], li["tier_name"]]
+		elif gm and gm.is_daily_challenge:
+			loyalty_reward_label.text = "🌸 +25 Daily Zen Petals (%d Total • %s)" % [int(li["petals"]), li["tier_name"]]
+		else:
+			var earned = 20 if lvl_id >= 81 else 10
+			loyalty_reward_label.text = "🌸 +%d Zen Petals (%d Total • %s %s)" % [earned, int(li["petals"]), li["tier_icon"], li["tier_name"]]
+			
+	# Contextual Customer Feedback Pulse on milestone levels
+	if pulse_card and sm and sm.has_method("should_show_level_pulse"):
+		pulse_card.visible = sm.should_show_level_pulse(lvl_id)
 		
 	var ads = _ads()
 	if ads and ads.has_method("record_level_cleared_for_ads"):
@@ -501,8 +656,10 @@ func _on_board_cleared() -> void:
 		
 	var nxt_btn = get_node_or_null("Modals/VictoryModal/VBox/NextLevelBtn") as Button
 	if nxt_btn:
-		if lvl_id >= 80:
-			nxt_btn.text = lm.get_text("BTN_NEXT_ENDLESS", "♾️ Endless Level %d ▶") % (lvl_id + 1) if lm and "%d" in lm.get_text("BTN_NEXT_ENDLESS", "♾️ Endless Level %d ▶") else "♾️ Endless Level %d ▶" % (lvl_id + 1)
+		if lvl_id >= BoardLayout.MAX_CAMPAIGN_LEVEL:
+			nxt_btn.text = "♾️ Endless Level %d ▶" % (lvl_id + 1)
+		elif lvl_id == 80:
+			nxt_btn.text = "🔥 Enter Extra Hard (Lv. 81) ▶"
 		else:
 			nxt_btn.text = lm.get_text("BTN_NEXT_LEVEL", "Next Level ▶") if lm else "Next Level ▶"
 
@@ -526,11 +683,51 @@ func _on_share_result_pressed() -> void:
 	if am: am.play_sfx("button_click")
 	var pm = _pm()
 	if pm and pm.has_method("share_victory"):
-		pm.share_victory(current_level_id, _last_victory_time_str, _last_victory_percentile_str, _last_victory_max_combo)
+		pm.share_victory(current_level_id, _last_victory_time_str, _last_victory_percentile_str, _last_victory_max_combo, _last_victory_pure_seal)
 		if not pm.is_plugin_available:
 			show_toast("📋 Victory card copied to clipboard — ready to share!")
 	else:
 		show_toast("📤 Share your Zen Mahjong victory with friends!")
+
+func _on_pulse_love_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var sm = _sm()
+	if sm and sm.has_method("mark_level_pulse_shown"):
+		sm.mark_level_pulse_shown(current_level_id)
+	if pulse_card:
+		pulse_card.hide()
+	show_toast("🌸 Thank you! Your support means the world to EmberByte Studios!")
+	var pm = _pm()
+	if pm and pm.has_method("request_in_app_review_if_eligible"):
+		pm.request_in_app_review_if_eligible(current_level_id, true)
+
+func _on_pulse_suggest_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var sm = _sm()
+	if sm and sm.has_method("mark_level_pulse_shown"):
+		sm.mark_level_pulse_shown(current_level_id)
+	if pulse_card:
+		pulse_card.hide()
+	var f_modal = _get_modal("Modals/FeedbackModal")
+	if f_modal:
+		if f_modal.has_method("open_with_preset"):
+			f_modal.open_with_preset(2, "Feedback on Level %d: " % current_level_id)
+		_show_modal(f_modal)
+
+func _on_ask_support_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	var f_modal = _get_modal("Modals/FeedbackModal")
+	if f_modal:
+		if f_modal.has_method("open_with_preset"):
+			f_modal.open_with_preset(0, "")
+		_show_modal(f_modal)
+
+func _on_feedback_closed() -> void:
+	var f_modal = _get_modal("Modals/FeedbackModal")
+	_hide_modal(f_modal)
 
 func _on_no_moves_left() -> void:
 	var am = _am()
@@ -563,7 +760,8 @@ func _hide_modal(modal: Control) -> void:
 	var v_modal = _get_modal("Modals/VictoryModal")
 	var n_modal = _get_modal("Modals/NoMovesModal")
 	var t_modal = _get_modal("Modals/TutorialModal")
-	var any_open = (p_modal and p_modal.visible) or (v_modal and v_modal.visible) or (n_modal and n_modal.visible) or (t_modal and t_modal.visible)
+	var f_modal = _get_modal("Modals/FeedbackModal")
+	var any_open = (p_modal and p_modal.visible) or (v_modal and v_modal.visible) or (n_modal and n_modal.visible) or (t_modal and t_modal.visible) or (f_modal and f_modal.visible)
 	if not any_open:
 		var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 		if backdrop:
@@ -621,6 +819,7 @@ func _on_hint_pressed() -> void:
 	_apply_hint_on_board()
 
 func _apply_hint_on_board() -> void:
+	_used_assist_in_level = true
 	var bv = _get_board_view()
 	if bv and not bv.request_hint():
 		var n_modal = _get_modal("Modals/NoMovesModal")
@@ -653,6 +852,7 @@ func _on_shuffle_pressed() -> void:
 		_execute_board_shuffle()
 
 func _execute_board_shuffle() -> void:
+	_used_assist_in_level = true
 	var bv = _get_board_view()
 	if bv and bv.shuffle_remaining_tiles():
 		var n_modal = _get_modal("Modals/NoMovesModal")
@@ -668,6 +868,7 @@ func _on_restart_pressed() -> void:
 	elapsed_time = 0.0
 	moves_count = 0
 	is_game_active = true
+	_used_assist_in_level = false
 	var p_modal = _get_modal("Modals/PauseModal")
 	if p_modal: _hide_modal(p_modal)
 	var v_modal = _get_modal("Modals/VictoryModal")

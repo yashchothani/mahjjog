@@ -4,12 +4,13 @@ extends Node
 ## monthly daily challenge calendar, Remove Ads entitlement, and review prompt cooldowns.
 
 const SAVE_PATH = "user://zen_mahjong_save.json"
-const SAVE_VERSION = 2
+const SAVE_VERSION = 3
 
 signal settings_changed
 signal progress_updated
 signal theme_changed(theme_id: String)
 signal ads_removed_changed(is_removed: bool)
+signal loyalty_tier_upgraded(tier_name: String, tier_icon: String)
 
 var settings = {
 	"language": "en",
@@ -50,8 +51,27 @@ var progress = {
 	"review_prompt_count": 0,
 	"last_review_prompt_date": "",
 	"best_combo": 0,
-	"endless_highest_level": 80
+	"endless_highest_level": 200,
+	"zen_petals": 0,
+	"loyalty_tier_index": 0,
+	"pure_seal_levels": [],
+	"first_play_date": "",
+	"active_play_dates": [],
+	"total_sessions": 0,
+	"longest_streak": 0,
+	"mobile_defaults_applied": false,
+	"last_pulse_level": 0,
+	"pending_queries": []
 }
+
+# --- ZEN PETALS LOYALTY PROGRAM (CUSTOMER RETENTION TIERS) ---
+const LOYALTY_TIERS = [
+	{"id": "seedling", "name": "Zen Seedling", "icon": "🌱", "min_petals": 0, "bonus_hints": 0, "bonus_shuffles": 0, "theme_unlock": ""},
+	{"id": "blossom", "name": "Blossom Patron", "icon": "🌸", "min_petals": 50, "bonus_hints": 2, "bonus_shuffles": 1, "theme_unlock": ""},
+	{"id": "jade_master", "name": "Jade Patron", "icon": "🌿", "min_petals": 150, "bonus_hints": 3, "bonus_shuffles": 1, "theme_unlock": "crimson_imperial"},
+	{"id": "imperial_sage", "name": "Imperial Sage", "icon": "🐉", "min_petals": 350, "bonus_hints": 4, "bonus_shuffles": 2, "theme_unlock": "celestial_gold"},
+	{"id": "sovereign", "name": "Celestial Sovereign", "icon": "👑", "min_petals": 700, "bonus_hints": 6, "bonus_shuffles": 3, "theme_unlock": "celestial_gold"}
+]
 
 # --- ZEN THEME CATALOG ---
 const THEME_DEFS = [
@@ -132,6 +152,32 @@ const THEME_DEFS = [
 		"tile_border": Color(0.74, 0.68, 0.90, 1.0),
 		"accent": Color(0.84, 0.76, 0.98, 1.0),
 		"swatch": Color(0.24, 0.22, 0.48, 1.0)
+	},
+	{
+		"id": "crimson_imperial",
+		"name": "Crimson Imperial",
+		"icon": "🔥",
+		"unlock_level": 85,
+		"bg_tint": Color(1.0, 0.74, 0.74, 1.0),
+		"vignette_color": Color(0.24, 0.04, 0.06, 0.50),
+		"tile_bevel": Color(0.46, 0.10, 0.12, 1.0),
+		"tile_face": Color(1.0, 0.97, 0.93, 1.0),
+		"tile_border": Color(0.92, 0.72, 0.36, 1.0),
+		"accent": Color(0.98, 0.80, 0.36, 1.0),
+		"swatch": Color(0.68, 0.14, 0.18, 1.0)
+	},
+	{
+		"id": "celestial_gold",
+		"name": "Celestial Sovereign",
+		"icon": "👑",
+		"unlock_level": 140,
+		"bg_tint": Color(0.82, 0.84, 1.0, 1.0),
+		"vignette_color": Color(0.05, 0.06, 0.20, 0.56),
+		"tile_bevel": Color(0.20, 0.16, 0.38, 1.0),
+		"tile_face": Color(0.99, 0.97, 0.91, 1.0),
+		"tile_border": Color(0.96, 0.82, 0.36, 1.0),
+		"accent": Color(1.0, 0.88, 0.40, 1.0),
+		"swatch": Color(0.32, 0.22, 0.56, 1.0)
 	}
 ]
 
@@ -140,6 +186,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	load_save_data()
+	record_session_visit()
 
 func reset_to_defaults() -> void:
 	settings = {
@@ -180,7 +227,17 @@ func reset_to_defaults() -> void:
 		"review_prompt_count": 0,
 		"last_review_prompt_date": "",
 		"best_combo": 0,
-		"endless_highest_level": 80
+		"endless_highest_level": 200,
+		"zen_petals": 0,
+		"loyalty_tier_index": 0,
+		"pure_seal_levels": [],
+		"first_play_date": "",
+		"active_play_dates": [],
+		"total_sessions": 0,
+		"longest_streak": 0,
+		"mobile_defaults_applied": false,
+		"last_pulse_level": 0,
+		"pending_queries": []
 	}
 	save_data()
 	progress_updated.emit()
@@ -230,12 +287,13 @@ func load_save_data() -> void:
 			for key in data["progress"].keys():
 				progress[key] = data["progress"][key]
 
-func record_level_completion(level_id: int, time_seconds: float, moves_count: int, stars: int = 3) -> void:
+func record_level_completion(level_id: int, time_seconds: float, moves_count: int, stars: int = 3, used_assist: bool = false) -> void:
 	var str_id = str(level_id)
 	var prev_record = progress["completed_levels"].get(str_id, {})
 	var best_time = time_seconds
 	var best_moves = moves_count
 	var best_stars = stars
+	var is_first_clear = prev_record.is_empty()
 	
 	if prev_record.size() > 0:
 		best_time = min(best_time, prev_record.get("best_time", time_seconds))
@@ -251,8 +309,27 @@ func record_level_completion(level_id: int, time_seconds: float, moves_count: in
 	var next_level = level_id + 1
 	if next_level > progress["max_unlocked_level"]:
 		progress["max_unlocked_level"] = next_level
-	if level_id >= 80 and next_level > int(progress.get("endless_highest_level", 80)):
+	if level_id >= 200 and next_level > int(progress.get("endless_highest_level", 200)):
 		progress["endless_highest_level"] = next_level
+		
+	# Extra Hard Pure Gold Seal (cleared without Hint or Shuffle!)
+	var earned_pure_seal := false
+	if not used_assist and level_id >= 81:
+		var seals = progress.get("pure_seal_levels", [])
+		if typeof(seals) != TYPE_ARRAY:
+			seals = []
+		if not seals.has(level_id):
+			seals.append(level_id)
+			progress["pure_seal_levels"] = seals
+			earned_pure_seal = true
+			
+	# Award Zen Petals loyalty points
+	var petal_reward = 20 if level_id >= 81 else 10
+	if not is_first_clear:
+		petal_reward = 5
+	if earned_pure_seal:
+		petal_reward += 15
+	award_zen_petals(petal_reward, "level_clear")
 		
 	check_level_theme_unlocks(next_level)
 	save_data()
@@ -369,7 +446,124 @@ func get_best_combo() -> int:
 	return int(progress.get("best_combo", 0))
 
 func get_endless_next_level() -> int:
-	return max(81, int(progress.get("endless_highest_level", 81)))
+	return max(201, int(progress.get("endless_highest_level", 201)))
+
+# --- ZEN PETALS LOYALTY PROGRAM, PURE SEALS & RETENTION METRICS ---
+
+func has_pure_seal(level_id: int) -> bool:
+	var seals = progress.get("pure_seal_levels", [])
+	return typeof(seals) == TYPE_ARRAY and seals.has(level_id)
+
+func get_zen_petals() -> int:
+	return int(progress.get("zen_petals", 0))
+
+func get_loyalty_info() -> Dictionary:
+	var petals = get_zen_petals()
+	var tier_idx = 0
+	for i in range(LOYALTY_TIERS.size()):
+		if petals >= int(LOYALTY_TIERS[i]["min_petals"]):
+			tier_idx = i
+	var cur = LOYALTY_TIERS[tier_idx]
+	var next_min = int(LOYALTY_TIERS[tier_idx + 1]["min_petals"]) if tier_idx + 1 < LOYALTY_TIERS.size() else int(cur["min_petals"])
+	var next_name = str(LOYALTY_TIERS[tier_idx + 1]["name"]) if tier_idx + 1 < LOYALTY_TIERS.size() else "Max Tier"
+	return {
+		"petals": petals,
+		"tier_index": tier_idx,
+		"tier_id": str(cur["id"]),
+		"tier_name": str(cur["name"]),
+		"tier_icon": str(cur["icon"]),
+		"current_min": int(cur["min_petals"]),
+		"next_min": next_min,
+		"next_name": next_name,
+		"is_max": tier_idx + 1 >= LOYALTY_TIERS.size()
+	}
+
+func award_zen_petals(amount: int, _reason: String = "") -> Dictionary:
+	if amount <= 0:
+		return get_loyalty_info()
+	var prev_idx = int(progress.get("loyalty_tier_index", 0))
+	progress["zen_petals"] = get_zen_petals() + amount
+	var info = get_loyalty_info()
+	var new_idx = int(info["tier_index"])
+	var upgraded := false
+	if new_idx > prev_idx:
+		upgraded = true
+		progress["loyalty_tier_index"] = new_idx
+		for t_i in range(prev_idx + 1, new_idx + 1):
+			var td = LOYALTY_TIERS[t_i]
+			progress["hints_remaining"] = int(progress.get("hints_remaining", 5)) + int(td["bonus_hints"])
+			progress["shuffles_remaining"] = int(progress.get("shuffles_remaining", 3)) + int(td["bonus_shuffles"])
+			var unlock_th = str(td["theme_unlock"])
+			if not unlock_th.is_empty():
+				unlock_theme(unlock_th)
+		loyalty_tier_upgraded.emit(str(info["tier_name"]), str(info["tier_icon"]))
+	info["upgraded"] = upgraded
+	info["awarded"] = amount
+	save_data()
+	progress_updated.emit()
+	return info
+
+func record_session_visit() -> void:
+	var today = Time.get_date_string_from_system()
+	if str(progress.get("first_play_date", "")).is_empty():
+		progress["first_play_date"] = today
+	var dates = progress.get("active_play_dates", [])
+	if typeof(dates) != TYPE_ARRAY:
+		dates = []
+	if not dates.has(today):
+		dates.append(today)
+		progress["active_play_dates"] = dates
+	progress["total_sessions"] = int(progress.get("total_sessions", 0)) + 1
+	save_data()
+
+func get_journey_stats() -> Dictionary:
+	var completed = progress.get("completed_levels", {})
+	var levels_cleared = completed.size() if typeof(completed) == TYPE_DICTIONARY else 0
+	var total_stars := 0
+	var extra_hard_cleared := 0
+	if typeof(completed) == TYPE_DICTIONARY:
+		for k in completed.keys():
+			var rec = completed[k]
+			if typeof(rec) == TYPE_DICTIONARY:
+				total_stars += int(rec.get("stars", 0))
+			if int(k) >= 81 and int(k) <= 200:
+				extra_hard_cleared += 1
+	var seals = progress.get("pure_seal_levels", [])
+	var pure_count = seals.size() if typeof(seals) == TYPE_ARRAY else 0
+	var active_days_arr = progress.get("active_play_dates", [])
+	var active_days = max(1, active_days_arr.size() if typeof(active_days_arr) == TYPE_ARRAY else 1)
+	var loyalty = get_loyalty_info()
+	return {
+		"levels_cleared": levels_cleared,
+		"total_stars": total_stars,
+		"extra_hard_cleared": extra_hard_cleared,
+		"pure_seals": pure_count,
+		"active_days": active_days,
+		"longest_streak": max(int(progress.get("longest_streak", 0)), get_daily_streak()),
+		"zen_petals": int(loyalty["petals"]),
+		"loyalty_tier": str(loyalty["tier_name"]),
+		"loyalty_icon": str(loyalty["tier_icon"])
+	}
+
+func should_show_level_pulse(level_id: int) -> bool:
+	var last_p = int(progress.get("last_pulse_level", 0))
+	if level_id <= last_p:
+		return false
+	return level_id == 5 or (level_id >= 10 and level_id % 10 == 0)
+
+func mark_level_pulse_shown(level_id: int) -> void:
+	progress["last_pulse_level"] = level_id
+	save_data()
+
+func queue_offline_query(payload: Dictionary) -> void:
+	var q = progress.get("pending_queries", [])
+	if typeof(q) != TYPE_ARRAY:
+		q = []
+	q.append(payload)
+	if q.size() > 10:
+		q.pop_front()
+	progress["pending_queries"] = q
+	save_data()
 
 # --- PROFILE CUSTOMIZATION ---
 
@@ -453,14 +647,18 @@ func claim_daily_streak() -> Dictionary:
 	if not already_claimed:
 		current_streak += 1
 		progress["daily_streak"] = current_streak
+		if current_streak > int(progress.get("longest_streak", 0)):
+			progress["longest_streak"] = current_streak
 		progress["last_streak_claimed_date"] = today_str
 		
-		# 1 to 7 day cycle
+		# 1 to 7 day cycle + Loyalty Zen Petals
 		var cycle_day = ((current_streak - 1) % 7) + 1
 		var bonus_hints = 5 if cycle_day == 7 else 2
+		var bonus_petals = 50 if cycle_day == 7 else 15
 		progress["hints_remaining"] = int(progress.get("hints_remaining", 5)) + bonus_hints
 		if cycle_day == 7:
 			progress["shuffles_remaining"] = int(progress.get("shuffles_remaining", 3)) + 2
+		award_zen_petals(bonus_petals, "daily_streak")
 		
 		var claimed_days = progress.get("streak_claimed_days", [])
 		if cycle_day == 1:
@@ -501,6 +699,7 @@ func record_daily_challenge_completed(date_str: String = "") -> bool:
 		progress["last_daily_date"] = target_date
 		progress["daily_completed_today"] = true
 		progress["hints_remaining"] = int(progress.get("hints_remaining", 5)) + 2
+		award_zen_petals(25, "daily_challenge")
 		save_data()
 		progress_updated.emit()
 	return is_new

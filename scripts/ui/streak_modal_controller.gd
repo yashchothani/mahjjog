@@ -57,6 +57,15 @@ func _ready() -> void:
 	refresh_streak_ui()
 
 func refresh_streak_ui() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_method("get_modal_size"):
+		var sz = rlm.get_modal_size(Vector2(500.0, 560.0), self)
+		offset_left = -sz.x * 0.5
+		offset_right = sz.x * 0.5
+		offset_top = -sz.y * 0.5
+		offset_bottom = sz.y * 0.5
+		if monthly_calendar_grid:
+			monthly_calendar_grid.columns = 7 if sz.x < 440.0 else 11
 	var sm = _sm()
 	var lm = _lm()
 	var streak = sm.get_daily_streak() if sm else 1

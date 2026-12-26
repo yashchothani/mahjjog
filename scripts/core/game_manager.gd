@@ -44,15 +44,15 @@ func start_daily_challenge(date_override: String = "") -> void:
 		day = int(date_dict.day)
 	daily_date_string = "%04d-%02d-%02d" % [year, month, day]
 	var date_hash = year * 10000 + month * 100 + day
-	# Rotate across 60 handcrafted boards with a unique daily tile seed
-	active_level_id = (date_hash % 60) + 1
+	# Rotate across 120 handcrafted boards with a unique daily tile seed
+	active_level_id = (date_hash % 120) + 1
 	daily_seed_offset = (date_hash % 997) + 1
 	get_tree().change_scene_to_file("res://scenes/gameplay/gameplay.tscn")
 	level_started.emit(active_level_id)
 
 func start_endless_mode() -> void:
 	var sm = get_node_or_null("/root/SaveManager")
-	var next_endless = sm.get_endless_next_level() if (sm and sm.has_method("get_endless_next_level")) else 81
+	var next_endless = sm.get_endless_next_level() if (sm and sm.has_method("get_endless_next_level")) else 201
 	start_level(next_endless)
 
 func return_to_main_menu() -> void:

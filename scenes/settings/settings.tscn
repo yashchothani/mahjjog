@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/backgrounds/gameplay_bg.jpg" id="2_bg"]
 [ext_resource type="PackedScene" path="res://scenes/dialogs/profile_modal.tscn" id="3_pm"]
 [ext_resource type="PackedScene" path="res://scenes/dialogs/theme_modal.tscn" id="4_thm"]
+[ext_resource type="PackedScene" path="res://scenes/dialogs/feedback_modal.tscn" id="5_fbm"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.06, 0.16, 0.12, 0.96)
@@ -373,7 +374,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "💬 Send Feedback"
+text = "💬 Ask / Query"
 
 [node name="StatusLabel" type="Label" parent="CenterContainer/Panel/VBox"]
 visible = false
@@ -414,6 +415,10 @@ visible = false
 layout_mode = 1
 
 [node name="ThemeModal" parent="Modals" instance=ExtResource("4_thm")]
+visible = false
+layout_mode = 1
+
+[node name="FeedbackModal" parent="Modals" instance=ExtResource("5_fbm")]
 visible = false
 layout_mode = 1
 

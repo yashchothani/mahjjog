@@ -44,6 +44,10 @@ extends Control
 
 @onready var profile_modal: Control = $Modals/ProfileModal
 @onready var theme_modal: Control = get_node_or_null("Modals/ThemeModal") as Control
+@onready var feedback_modal: Control = get_node_or_null("Modals/FeedbackModal") as Control
+@onready var settings_panel: PanelContainer = get_node_or_null("CenterContainer/Panel") as PanelContainer
+@onready var access_box: GridContainer = get_node_or_null("CenterContainer/Panel/VBox/AccessBox") as GridContainer
+@onready var audio_box: GridContainer = get_node_or_null("CenterContainer/Panel/VBox/AudioBox") as GridContainer
 
 var _languages_data: Array[Dictionary] = []
 var _is_initializing: bool = true
@@ -122,6 +126,13 @@ func _ready() -> void:
 		theme_modal.hide()
 		if theme_modal.has_signal("theme_selected") and not theme_modal.theme_selected.is_connected(_on_theme_changed):
 			theme_modal.theme_selected.connect(_on_theme_changed)
+	if feedback_modal:
+		feedback_modal.hide()
+		
+	_apply_responsive_layout()
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and not rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.connect(_on_layout_changed)
 			
 	var pm = _pm()
 	if pm:
@@ -158,6 +169,24 @@ func _exit_tree() -> void:
 			pm.remove_ads_price_updated.disconnect(_on_price_updated)
 		if pm.has_signal("billing_status_message") and pm.billing_status_message.is_connected(_show_status):
 			pm.billing_status_message.disconnect(_show_status)
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.disconnect(_on_layout_changed)
+
+func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
+	_apply_responsive_layout()
+
+func _apply_responsive_layout() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
+	var compact_w = vp_size.x < 600.0
+	if settings_panel:
+		var panel_w = clampf(vp_size.x - 24.0, 300.0, 640.0)
+		settings_panel.custom_minimum_size = Vector2(panel_w, 0)
+	if access_box:
+		access_box.columns = 1 if compact_w else 2
+	if audio_box:
+		audio_box.columns = 1 if compact_w else 2
 
 func _apply_active_theme() -> void:
 	var sm = _sm()
@@ -320,6 +349,12 @@ func _on_restore_pressed() -> void:
 func _on_feedback_pressed() -> void:
 	var am = _am()
 	if am: am.play_sfx("button_click")
+	if feedback_modal:
+		if feedback_modal.has_method("open_with_preset"):
+			feedback_modal.open_with_preset(0, "")
+		else:
+			feedback_modal.show()
+		return
 	var pm = _pm()
 	if pm and pm.has_method("open_feedback_email"):
 		pm.open_feedback_email()
@@ -460,7 +495,7 @@ func _on_reminder_toggled(toggled_on: bool) -> void:
 func _on_privacy_pressed() -> void:
 	var am = _am()
 	if am: am.play_sfx("button_click")
-	OS.shell_open("https://yashchothani.github.io/mahjjog/privacy_policy.html")
+	OS.shell_open("https://zen-mahjong.emberbytestudios.workers.dev/privacy_policy")
 
 func _on_back_pressed() -> void:
 	var am = _am()

@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/backgrounds/gameplay_bg.jpg" id="2_bg"]
 [ext_resource type="Script" path="res://scripts/board/board_view.gd" id="3_bv"]
 [ext_resource type="PackedScene" path="res://scenes/dialogs/tutorial_modal.tscn" id="4_tm"]
+[ext_resource type="PackedScene" path="res://scenes/dialogs/feedback_modal.tscn" id="5_fbm"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
 bg_color = Color(0.05, 0.14, 0.1, 0.85)
@@ -227,6 +228,28 @@ theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
 text = "✨ Auto-Finish Board"
 
+[node name="ResetZoomBtn" type="Button" parent="."]
+visible = false
+z_index = 40
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -152.0
+offset_top = -114.0
+offset_right = -14.0
+offset_bottom = -74.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
+text = "🔍 Reset Zoom"
+
 [node name="ToastPanel" type="PanelContainer" parent="."]
 visible = false
 z_index = 120
@@ -268,20 +291,26 @@ alignment = 1
 theme_override_constants/separation = 48
 
 [node name="UndoBtn" type="Button" parent="BottomBar/HBox"]
+custom_minimum_size = Vector2(92, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "↶ Undo"
 
 [node name="HintBtn" type="Button" parent="BottomBar/HBox"]
+custom_minimum_size = Vector2(106, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "💡 Hint"
 
 [node name="RestartBtn" type="Button" parent="BottomBar/HBox"]
+custom_minimum_size = Vector2(98, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.93, 0.88, 1)
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "🔄 Restart"
 
@@ -347,6 +376,12 @@ text = "🔄 Restart Level"
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "📖 Tile Guide & Rules"
+
+[node name="AskBtn" type="Button" parent="Modals/PauseModal/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.90, 0.55, 1)
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "💬 Ask / Request Feature"
 
 [node name="MenuBtn" type="Button" parent="Modals/PauseModal/VBox"]
 layout_mode = 2
@@ -457,6 +492,50 @@ max_value = 5.0
 value = 1.0
 show_percentage = false
 
+[node name="LoyaltyRewardLabel" type="Label" parent="Modals/VictoryModal/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.96, 0.78, 1)
+theme_override_font_sizes/font_size = 13
+text = "🌸 +10 Zen Petals Earned!"
+horizontal_alignment = 1
+
+[node name="PulseCard" type="PanelContainer" parent="Modals/VictoryModal/VBox"]
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_percentile_card")
+
+[node name="PulseVBox" type="VBoxContainer" parent="Modals/VictoryModal/VBox/PulseCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PulsePrompt" type="Label" parent="Modals/VictoryModal/VBox/PulseCard/PulseVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
+theme_override_font_sizes/font_size = 13
+text = "Enjoying Zen Mahjong so far?"
+horizontal_alignment = 1
+
+[node name="PulseRow" type="HBoxContainer" parent="Modals/VictoryModal/VBox/PulseCard/PulseVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="PulseLoveBtn" type="Button" parent="Modals/VictoryModal/VBox/PulseCard/PulseVBox/PulseRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.98, 0.80, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "😍 Love It!"
+
+[node name="PulseSuggestBtn" type="Button" parent="Modals/VictoryModal/VBox/PulseCard/PulseVBox/PulseRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.88, 0.55, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "💬 Suggest Fix"
+
 [node name="NextLevelBtn" type="Button" parent="Modals/VictoryModal/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
@@ -537,15 +616,23 @@ text = "🏠 Return to Menu"
 visible = false
 layout_mode = 1
 
+[node name="FeedbackModal" parent="Modals" instance=ExtResource("5_fbm")]
+visible = false
+layout_mode = 1
+
 [connection signal="pressed" from="TopBar/HBox/PauseBtn" to="." method="_on_pause_pressed"]
 [connection signal="pressed" from="AutoFinishBtn" to="." method="_on_auto_finish_pressed"]
+[connection signal="pressed" from="ResetZoomBtn" to="." method="_on_reset_zoom_pressed"]
 [connection signal="pressed" from="BottomBar/HBox/UndoBtn" to="." method="_on_undo_pressed"]
 [connection signal="pressed" from="BottomBar/HBox/HintBtn" to="." method="_on_hint_pressed"]
 [connection signal="pressed" from="BottomBar/HBox/RestartBtn" to="." method="_on_restart_pressed"]
 [connection signal="pressed" from="Modals/PauseModal/VBox/ResumeBtn" to="." method="_on_resume_pressed"]
 [connection signal="pressed" from="Modals/PauseModal/VBox/RestartLevelBtn" to="." method="_on_restart_pressed"]
 [connection signal="pressed" from="Modals/PauseModal/VBox/GuideBtn" to="." method="_on_guide_pressed"]
+[connection signal="pressed" from="Modals/PauseModal/VBox/AskBtn" to="." method="_on_ask_support_pressed"]
 [connection signal="pressed" from="Modals/PauseModal/VBox/MenuBtn" to="." method="_on_menu_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/VBox/PulseCard/PulseVBox/PulseRow/PulseLoveBtn" to="." method="_on_pulse_love_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/VBox/PulseCard/PulseVBox/PulseRow/PulseSuggestBtn" to="." method="_on_pulse_suggest_pressed"]
 [connection signal="pressed" from="Modals/VictoryModal/VBox/NextLevelBtn" to="." method="_on_next_level_pressed"]
 [connection signal="pressed" from="Modals/VictoryModal/VBox/ShareBtn" to="." method="_on_share_result_pressed"]
 [connection signal="pressed" from="Modals/VictoryModal/VBox/ReplayBtn" to="." method="_on_restart_pressed"]

@@ -58,7 +58,7 @@ static func run_tests(tree: SceneTree) -> void:
 
 	# --- TEST 2: Zen Themes Catalog & ThemeModal UI ---
 	print("[GROWTH 2] Testing Zen Themes & ThemeModal UI...")
-	assert(sm.THEME_DEFS.size() == 6, "Must have 6 handcrafted Zen themes")
+	assert(sm.THEME_DEFS.size() == 8, "Must have 8 handcrafted Zen themes")
 	assert(sm.is_theme_unlocked("jade"), "Jade theme must be unlocked by default")
 	sm.unlock_theme("sakura")
 	assert(sm.is_theme_unlocked("sakura"), "Sakura theme should be unlocked")
@@ -68,7 +68,7 @@ static func run_tests(tree: SceneTree) -> void:
 	var theme_modal = ThemeModal.instantiate()
 	tree.root.add_child(theme_modal)
 	theme_modal.refresh_themes_ui()
-	assert(theme_modal.theme_grid.get_child_count() == 6, "ThemeModal must display all 6 theme cards")
+	assert(theme_modal.theme_grid.get_child_count() == 8, "ThemeModal must display all 8 theme cards")
 	tree.root.remove_child(theme_modal)
 	theme_modal.free()
 	sm.select_theme("jade")
@@ -150,12 +150,12 @@ static func run_tests(tree: SceneTree) -> void:
 	tree.root.remove_child(streak_modal)
 	streak_modal.free()
 
-	for endless_lvl in range(81, 91):
+	for endless_lvl in range(201, 211):
 		var layout = BoardLayout.get_layout_by_id(endless_lvl)
 		assert(layout.tier == "Endless", "Level %d must be Endless tier" % endless_lvl)
 		var gen = BoardGenerator.generate_level(endless_lvl)
 		assert(gen.success and BoardGenerator.solver_can_solve(gen.tile_map), "Endless level %d must be 100%% solvable" % endless_lvl)
-	print("  -> Monthly Trophy Calendar & Endless Levels 81-90 verified 100% solvable!")
+	print("  -> Monthly Trophy Calendar & Endless Levels 201-210 verified 100% solvable!")
 
 	# --- TEST 7: Zen Mode, Share Card, In-App Review & Settings Controls ---
 	print("[GROWTH 7] Testing Zen Mode, Share Card, In-App Review & Settings...")

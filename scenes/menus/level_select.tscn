@@ -4,30 +4,30 @@
 [ext_resource type="Texture2D" path="res://assets/backgrounds/gameplay_bg.jpg" id="2_bg"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn"]
-bg_color = Color(0.12, 0.28, 0.2, 0.9)
+bg_color = Color(0.12, 0.28, 0.2, 0.92)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.83, 0.68, 0.28, 0.6)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-content_margin_left = 16.0
+border_color = Color(0.83, 0.68, 0.28, 0.65)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 14.0
 content_margin_top = 8.0
-content_margin_right = 16.0
+content_margin_right = 14.0
 content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
-bg_color = Color(0.05, 0.14, 0.1, 0.85)
+bg_color = Color(0.05, 0.14, 0.1, 0.90)
 border_width_bottom = 2
-border_color = Color(0.83, 0.68, 0.28, 0.4)
+border_color = Color(0.83, 0.68, 0.28, 0.45)
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-content_margin_left = 20.0
+content_margin_left = 14.0
 content_margin_top = 10.0
-content_margin_right = 20.0
+content_margin_right = 14.0
 content_margin_bottom = 10.0
 
 [node name="LevelSelect" type="Control"]
@@ -54,40 +54,129 @@ stretch_mode = 6
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 54.0
+offset_bottom = 58.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
 
 [node name="HBox" type="HBoxContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 10
 
 [node name="BackBtn" type="Button" parent="TopBar/HBox"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
+theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "◀ Back to Menu"
+text = "◀ Menu"
 
 [node name="Title" type="Label" parent="TopBar/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
-theme_override_font_sizes/font_size = 22
-text = "Select Garden Level (1 - 80)"
+theme_override_font_sizes/font_size = 20
+text = "Garden Levels (1 - 200)"
 horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="JumpCurrentBtn" type="Button" parent="TopBar/HBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.96, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "🎯 Current"
 
 [node name="EndlessBtn" type="Button" parent="TopBar/HBox"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.90, 0.55, 1)
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "♾️ Endless (81+)"
+text = "♾️ 201+"
+
+[node name="TierScroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 10.0
+offset_top = 64.0
+offset_right = -10.0
+offset_bottom = 114.0
+grow_horizontal = 2
+vertical_scroll_mode = 3
+
+[node name="TierBar" type="HBoxContainer" parent="TierScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="TierBtnAll" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(108, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "All (1-200)"
+
+[node name="TierBtnNovice" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(126, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "🌿 Novice (1-20)"
+
+[node name="TierBtnAdept" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(126, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "🎋 Adept (21-40)"
+
+[node name="TierBtnMaster" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(130, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "🥋 Master (41-60)"
+
+[node name="TierBtnGrandmaster" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(142, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "🧠 High IQ (61-80)"
+
+[node name="TierBtnMythic" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "🔥 Mythic (81-110)"
+
+[node name="TierBtnCelestial" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(160, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "⚡ Celestial (111-140)"
+
+[node name="TierBtnDragon" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(156, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "🐉 Dragon (141-170)"
+
+[node name="TierBtnSovereign" type="Button" parent="TierScroll/TierBar"]
+custom_minimum_size = Vector2(170, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "👑 Sovereign (171-200)"
 
 [node name="ScrollContainer" type="ScrollContainer" parent="."]
 layout_mode = 1
-anchor_top = 0.1
+anchors_preset = 15
 anchor_right = 1.0
-anchor_bottom = 0.90
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 120.0
+offset_right = -10.0
+offset_bottom = -64.0
 grow_horizontal = 2
 grow_vertical = 2
+horizontal_scroll_mode = 0
 
 [node name="Center" type="CenterContainer" parent="ScrollContainer"]
 layout_mode = 2
@@ -97,43 +186,14 @@ size_flags_vertical = 3
 [node name="VBox" type="VBoxContainer" parent="ScrollContainer/Center"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 16
-
-[node name="TierBar" type="HBoxContainer" parent="ScrollContainer/Center/VBox"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 10
-
-[node name="TierBtnAll" type="Button" parent="ScrollContainer/Center/VBox/TierBar"]
-custom_minimum_size = Vector2(120, 36)
-layout_mode = 2
-text = "All (1 - 80)"
-
-[node name="TierBtnNovice" type="Button" parent="ScrollContainer/Center/VBox/TierBar"]
-custom_minimum_size = Vector2(130, 36)
-layout_mode = 2
-text = "🌿 Novice (1-20)"
-
-[node name="TierBtnAdept" type="Button" parent="ScrollContainer/Center/VBox/TierBar"]
-custom_minimum_size = Vector2(130, 36)
-layout_mode = 2
-text = "🎋 Adept (21-40)"
-
-[node name="TierBtnMaster" type="Button" parent="ScrollContainer/Center/VBox/TierBar"]
-custom_minimum_size = Vector2(130, 36)
-layout_mode = 2
-text = "🥋 Master (41-60)"
-
-[node name="TierBtnGrandmaster" type="Button" parent="ScrollContainer/Center/VBox/TierBar"]
-custom_minimum_size = Vector2(150, 36)
-layout_mode = 2
-text = "🧠 High IQ (61-80)"
+theme_override_constants/separation = 14
 
 [node name="GridContainer" type="GridContainer" parent="ScrollContainer/Center/VBox"]
 layout_mode = 2
 columns = 5
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
 
 [connection signal="pressed" from="TopBar/HBox/BackBtn" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="TopBar/HBox/JumpCurrentBtn" to="." method="_on_jump_current_pressed"]
 [connection signal="pressed" from="TopBar/HBox/EndlessBtn" to="." method="_on_endless_pressed"]

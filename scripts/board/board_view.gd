@@ -10,6 +10,8 @@ signal board_cleared
 signal no_moves_left
 signal combo_changed(combo_count: int, max_combo: int)
 signal auto_finish_available_changed(available: bool)
+signal blocked_tile_tapped(reason: String)
+signal user_zoom_changed(zoom_level: float)
 
 const MahjongTileData = preload("res://scripts/data/mahjong_tile_data.gd")
 const BoardLayout = preload("res://scripts/board/board_layout.gd")
@@ -42,9 +44,18 @@ var _auto_finish_tween: Tween = null
 var _zoom_tweens: Array[Tween] = []
 var _active_fx_nodes: Array[Control] = []
 
+# Pinch-to-zoom & pan state for dense mobile 144-tile boards
+var user_zoom: float = 1.0
+var user_pan: Vector2 = Vector2.ZERO
+var _touch_points: Dictionary = {} # touch_index -> Vector2
+var _pinch_start_dist: float = 0.0
+var _pinch_start_zoom: float = 1.0
+var _drag_moved: bool = false
+var _last_tap_msec: int = 0
+
 func _ready() -> void:
 	custom_minimum_size = Vector2.ZERO
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	var sm = _get_save_manager()
 	if sm:
 		if sm.has_signal("settings_changed") and not sm.settings_changed.is_connected(_on_visual_prefs_changed):
@@ -139,6 +150,10 @@ func restart_level() -> void:
 	_populate_from_map(clone_map)
 
 func _populate_from_map(tile_map: Dictionary) -> void:
+	user_zoom = 1.0
+	user_pan = Vector2.ZERO
+	_touch_points.clear()
+	user_zoom_changed.emit(1.0)
 	# Sort positions by layer z ascending so higher-layer tiles are added on top in tree order
 	var sorted_positions = tile_map.keys()
 	sorted_positions.sort_custom(func(a, b):
@@ -220,20 +235,34 @@ func _center_board(animate: bool = false) -> void:
 	var board_width = max(1.0, max_x - min_x)
 	var board_height = max(1.0, max_y - min_y)
 	
-	var available_w = max(100.0, size.x - 40.0)
-	var available_h = max(100.0, size.y - 40.0)
+	# Tighter margins on compact mobile screens so tiles stay as large as possible!
+	var compact_screen = (size.x < 680.0 or size.y < 520.0)
+	var pad_x = 12.0 if compact_screen else 28.0
+	var pad_y = 10.0 if compact_screen else 24.0
+	var available_w = max(80.0, size.x - pad_x * 2.0)
+	var available_h = max(80.0, size.y - pad_y * 2.0)
 	
-	# Smart Auto-Zoom & Eye-Friendly Big Tile scaling — always strictly bounded inside viewport!
-	var max_scale = 1.0
+	# Smart Auto-Zoom & Eye-Friendly Big Tile scaling — always strictly bounded at zoom 1.0!
+	var max_scale = 1.25 if compact_screen else 1.05
 	if large_tiles:
-		max_scale = 1.65 if auto_zoom else 1.35
+		max_scale = (2.15 if auto_zoom else 1.75) if compact_screen else (1.75 if auto_zoom else 1.40)
 	elif auto_zoom:
-		max_scale = 1.40
+		max_scale = 1.85 if compact_screen else 1.48
 		
-	var fit_scale = min(max_scale, min(available_w / board_width, available_h / board_height))
+	var base_fit_scale = min(max_scale, min(available_w / board_width, available_h / board_height))
+	var fit_scale = base_fit_scale * clampf(user_zoom, 1.0, 2.2)
 	
-	var target_center_x = size.x * 0.5
-	var target_center_y = size.y * 0.5
+	# Clamp user pan so the board never drifts off screen when zoomed in
+	if user_zoom <= 1.02:
+		user_pan = Vector2.ZERO
+	else:
+		var max_pan_x = maxf(0.0, (board_width * fit_scale - available_w) * 0.55)
+		var max_pan_y = maxf(0.0, (board_height * fit_scale - available_h) * 0.55)
+		user_pan.x = clampf(user_pan.x, -max_pan_x, max_pan_x)
+		user_pan.y = clampf(user_pan.y, -max_pan_y, max_pan_y)
+	
+	var target_center_x = size.x * 0.5 + user_pan.x
+	var target_center_y = size.y * 0.5 + user_pan.y
 	var offset_x = target_center_x - ((board_width * fit_scale) * 0.5 + min_x * fit_scale)
 	var offset_y = target_center_y - ((board_height * fit_scale) * 0.5 + min_y * fit_scale)
 	
@@ -272,6 +301,77 @@ func update_all_tile_states() -> void:
 		tile.is_free = BoardLayout.is_tile_free(pos, remaining_positions)
 		tile.update_state()
 
+func set_user_zoom(new_zoom: float, animate: bool = false) -> void:
+	var clamped = clampf(new_zoom, 1.0, 2.2)
+	if absf(clamped - user_zoom) < 0.01:
+		return
+	user_zoom = clamped
+	if user_zoom <= 1.02:
+		user_zoom = 1.0
+		user_pan = Vector2.ZERO
+	user_zoom_changed.emit(user_zoom)
+	_center_board(animate)
+
+func reset_user_zoom() -> void:
+	user_zoom = 1.0
+	user_pan = Vector2.ZERO
+	user_zoom_changed.emit(1.0)
+	_center_board(true)
+
+func _input(event: InputEvent) -> void:
+	if not is_interactive or _is_auto_finishing or not is_visible_in_tree():
+		return
+	if event is InputEventScreenTouch:
+		var ev_pos = event.position
+		if event.pressed:
+			if get_global_rect().has_point(ev_pos):
+				_touch_points[event.index] = ev_pos
+				_drag_moved = false
+				if _touch_points.size() == 2:
+					var pts = _touch_points.values()
+					_pinch_start_dist = maxf(10.0, pts[0].distance_to(pts[1]))
+					_pinch_start_zoom = user_zoom
+		else:
+			_touch_points.erase(event.index)
+			if _touch_points.size() < 2:
+				_pinch_start_dist = 0.0
+	elif event is InputEventScreenDrag:
+		if _touch_points.has(event.index):
+			_touch_points[event.index] = event.position
+			if _touch_points.size() == 2 and _pinch_start_dist > 0.0:
+				var pts = _touch_points.values()
+				var cur_dist = maxf(10.0, pts[0].distance_to(pts[1]))
+				var ratio = cur_dist / _pinch_start_dist
+				set_user_zoom(_pinch_start_zoom * ratio, false)
+				_drag_moved = true
+			elif _touch_points.size() == 1 and user_zoom > 1.02:
+				user_pan += event.relative
+				_drag_moved = true
+				_center_board(false)
+
+func _highlight_blockers_for(pos: Vector3i) -> String:
+	var all_pos: Array[Vector3i] = []
+	for p in active_tiles.keys():
+		all_pos.append(p)
+	var above_blockers: Array[TileView] = []
+	var side_blockers: Array[TileView] = []
+	for other in all_pos:
+		if other.z > pos.z and abs(other.x - pos.x) < 2 and abs(other.y - pos.y) < 2:
+			above_blockers.append(active_tiles[other])
+		elif other.z == pos.z and abs(other.y - pos.y) < 2 and (other.x == pos.x - 2 or other.x == pos.x + 2):
+			side_blockers.append(active_tiles[other])
+	if not above_blockers.is_empty():
+		for b in above_blockers:
+			if is_instance_valid(b) and b.has_method("flash_blocker_cue"):
+				b.flash_blocker_cue()
+		return "Blocked from above — clear the top tile first!"
+	if not side_blockers.is_empty():
+		for b in side_blockers:
+			if is_instance_valid(b) and b.has_method("flash_blocker_cue"):
+				b.flash_blocker_cue()
+		return "Blocked on left & right — open one side first!"
+	return "This tile is locked — open a side or clear above!"
+
 func _on_tile_clicked(tile: TileView) -> void:
 	if not is_interactive or _is_auto_finishing:
 		return
@@ -281,6 +381,8 @@ func _on_tile_clicked(tile: TileView) -> void:
 	if not tile.is_free:
 		tile.play_invalid_shake()
 		_play_sfx("tile_invalid")
+		var reason = _highlight_blockers_for(tile.grid_pos)
+		blocked_tile_tapped.emit(reason)
 		return
 		
 	if selected_tile == null:

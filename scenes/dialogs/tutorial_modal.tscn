@@ -358,6 +358,30 @@ bbcode_enabled = true
 fit_content = true
 text = "Clear all tiles from the garden board to achieve victory and earn up to 3 stars!"
 
+[node name="CardProTips" type="PanelContainer" parent="VBox/ContentScroll/PanelsVBox/PanelRules"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="VBox/ContentScroll/PanelsVBox/PanelRules/CardProTips"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ProTipsTitle" type="Label" parent="VBox/ContentScroll/PanelsVBox/PanelRules/CardProTips/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.44, 1)
+theme_override_font_sizes/font_size = 16
+text = "5. Pro Strategies for Extra Hard Levels (81–200)"
+
+[node name="ProTipsDesc" type="RichTextLabel" parent="VBox/ContentScroll/PanelsVBox/PanelRules/CardProTips/VBox"]
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+text = "• [b]Peel Top Layers First:[/b] Clearing high stacks uncovers buried tiles fastest.
+• [b]Break Long Horizontal Rows:[/b] Open the left and right ends early before touching single isolated tiles.
+• [b]Match Triples Wisely:[/b] When 3 matching tiles are free, pick the pair that unlocks the most covered tiles!
+• [b]Pinch to Zoom:[/b] Use two fingers on dense 144-tile boards to zoom in, and tap [b]Reset Zoom[/b] anytime.
+• [b]Earn Pure Gold Seals 🏅:[/b] Beat any Extra Hard level (81–200) without hints or shuffles for bonus 🌸 Zen Petals!"
+
 [node name="PanelCharacters" type="VBoxContainer" parent="VBox/ContentScroll/PanelsVBox"]
 unique_name_in_owner = true
 visible = false

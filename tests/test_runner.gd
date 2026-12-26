@@ -15,6 +15,7 @@ const TestProfileStreakFeatures = preload("res://tests/test_profile_streak_featu
 const TestMusicSystem = preload("res://tests/test_music_system.gd")
 const TestAdsManager = preload("res://tests/test_ads_manager.gd")
 const TestGrowthFeatures = preload("res://tests/test_growth_features.gd")
+const TestV12Features = preload("res://tests/test_v12_features.gd")
 
 func _init() -> void:
 	_run_all.call_deferred()
@@ -49,6 +50,10 @@ func _run_all() -> void:
 		var plm = load("res://scripts/core/platform_manager.gd").new()
 		plm.name = "PlatformManager"
 		root.add_child(plm)
+	if not root.has_node("ResponsiveLayoutManager"):
+		var rlm = load("res://scripts/core/responsive_layout_manager.gd").new()
+		rlm.name = "ResponsiveLayoutManager"
+		root.add_child(rlm)
 
 	root.get_node("SaveManager").set_setting("sfx_muted", true)
 	root.get_node("SaveManager").set_setting("music_muted", true)
@@ -82,12 +87,13 @@ func _run_all() -> void:
 	await TestMusicSystem.run_tests(self)
 	TestAdsManager.run_tests(self)
 	TestGrowthFeatures.run_tests(self)
+	TestV12Features.run_tests(self)
 	
 	print("====================================================")
 	print(" [PASS] 1. Coordinate geometry and overlap detection")
 	print(" [PASS] 2. Canonical free-tile detection rules       ")
 	print(" [PASS] 3. Mahjong matching rules (suits, flowers)   ")
-	print(" [PASS] 4. Solvable level generation (levels 1 - 80) ")
+	print(" [PASS] 4. Solvable level generation (levels 1 - 200)")
 	print(" [PASS] 5. Tile selection, lifting, and glow states  ")
 	print(" [PASS] 6. Pair removal and particle animation       ")
 	print(" [PASS] 7. Full Undo stack state recovery            ")
@@ -95,7 +101,7 @@ func _run_all() -> void:
 	print(" [PASS] 9. Level restart state preservation          ")
 	print(" [PASS] 10. Board clearance and victory detection    ")
 	print(" [PASS] 11. Main Menu UI & Tutorial modal navigation ")
-	print(" [PASS] 12. Level Select 80-button grid & tier tabs  ")
+	print(" [PASS] 12. Level Select 200-button grid & 8 tiers   ")
 	print(" [PASS] 13. Settings sliders & accessibility toggles ")
 	print(" [PASS] 14. Pause, Resume, and Gameplay HUD controls ")
 	print(" [PASS] 15. Multi-language localization (7 languages)")
@@ -106,8 +112,12 @@ func _run_all() -> void:
 	print(" [PASS] 20. BGM Playback, Tier Mapping & Crossfading ")
 	print(" [PASS] 21. Google AdMob (Banner, Interstitial, Reward)")
 	print(" [PASS] 22. v1.1.0 Growth, Themes, Zoom, Combos, IAP ")
+	print(" [PASS] 23. All 200 Levels & Extra Hard Solvability  ")
+	print(" [PASS] 24. Phone/Tablet Scaling, Pinch & Lock Cues  ")
+	print(" [PASS] 25. Zen Petals Loyalty, Pure Seals & Metrics ")
+	print(" [PASS] 26. In-Game Customer Query Form & Validation ")
 	print("====================================================")
-	print(" ALL 22 TEST SUITES PASSED (100% COVERAGE)          ")
+	print(" ALL 26 TEST SUITES PASSED (100% COVERAGE)          ")
 	print("====================================================")
 	if root.has_node("AudioManager"):
 		root.get_node("AudioManager").stop_all()

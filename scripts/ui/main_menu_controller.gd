@@ -6,9 +6,14 @@ extends Control
 
 @onready var background_rect: TextureRect = $Background
 @onready var overlay_vignette: ColorRect = $OverlayVignette
+@onready var top_bar: HBoxContainer = get_node_or_null("TopBar") as HBoxContainer
 @onready var profile_widget_btn: Button = get_node_or_null("TopBar/ProfileWidgetBtn") as Button
+@onready var support_widget_btn: Button = get_node_or_null("TopBar/SupportWidgetBtn") as Button
 @onready var theme_widget_btn: Button = get_node_or_null("TopBar/ThemeWidgetBtn") as Button
 @onready var streak_widget_btn: Button = get_node_or_null("TopBar/StreakWidgetBtn") as Button
+@onready var main_vbox: VBoxContainer = get_node_or_null("CenterContainer/VBox") as VBoxContainer
+@onready var menu_buttons: VBoxContainer = get_node_or_null("CenterContainer/VBox/MenuButtons") as VBoxContainer
+@onready var loyalty_label: Label = get_node_or_null("CenterContainer/VBox/LoyaltyLabel") as Label
 
 @onready var continue_btn: Button = $CenterContainer/VBox/MenuButtons/ContinueBtn
 @onready var level_select_btn: Button = $CenterContainer/VBox/MenuButtons/LevelSelectBtn
@@ -24,6 +29,7 @@ extends Control
 @onready var profile_modal: Control = get_node_or_null("Modals/ProfileModal") as Control
 @onready var streak_modal: Control = get_node_or_null("Modals/StreakModal") as Control
 @onready var theme_modal: Control = get_node_or_null("Modals/ThemeModal") as Control
+@onready var feedback_modal: Control = get_node_or_null("Modals/FeedbackModal") as Control
 
 func _get_autoload(autoload_name: String) -> Node:
 	var tree = Engine.get_main_loop() as SceneTree
@@ -90,8 +96,16 @@ func _ready() -> void:
 			if not theme_modal.theme_selected.is_connected(_on_theme_changed_signal):
 				theme_modal.theme_selected.connect(_on_theme_changed_signal)
 				
+	if feedback_modal:
+		feedback_modal.hide()
+				
 	_apply_active_theme()
+	_apply_responsive_layout()
 	_update_ui_state()
+	
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and not rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.connect(_on_layout_changed)
 	
 	var am = _am()
 	if am and am.has_method("play_menu_music"):
@@ -119,6 +133,33 @@ func _exit_tree() -> void:
 	var sm = _sm()
 	if sm and sm.has_signal("theme_changed") and sm.theme_changed.is_connected(_on_theme_changed_signal):
 		sm.theme_changed.disconnect(_on_theme_changed_signal)
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.disconnect(_on_layout_changed)
+
+func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
+	_apply_responsive_layout()
+
+func _apply_responsive_layout() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
+	var safe = rlm.safe_insets if rlm else {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
+	var compact_w = vp_size.x < 640.0
+	var compact_h = vp_size.y < 520.0
+	
+	if top_bar:
+		top_bar.offset_top = 12.0 + float(safe["top"])
+		top_bar.offset_bottom = top_bar.offset_top + 44.0
+		top_bar.offset_left = 12.0 + float(safe["left"])
+		top_bar.offset_right = -12.0 - float(safe["right"])
+	if menu_buttons:
+		var btn_w = clampf(vp_size.x - 48.0, 260.0, 380.0) if compact_w else 330.0
+		menu_buttons.custom_minimum_size = Vector2(btn_w, 0)
+		menu_buttons.add_theme_constant_override("separation", 7 if compact_h else 11)
+	if main_vbox:
+		main_vbox.add_theme_constant_override("separation", 8 if compact_h else 18)
+	if title_label:
+		title_label.add_theme_font_size_override("font_size", 32 if compact_w or compact_h else 46)
 
 func _on_streak_reward_claimed(_hints: int) -> void:
 	_update_ui_state()
@@ -179,14 +220,22 @@ func _update_ui_state() -> void:
 		else:
 			s_widget.text = "🔥 Day Streak 🎁"
 	
+	# Loyalty summary pill
+	if loyalty_label and sm and sm.has_method("get_loyalty_info"):
+		var li = sm.get_loyalty_info()
+		var completed_cnt = sm.progress.get("completed_levels", {}).size()
+		loyalty_label.text = "%s %s • %d 🌸 Petals • %d/200 Cleared" % [
+			li["tier_icon"], li["tier_name"], int(li["petals"]), completed_cnt
+		]
+	
 	if lm:
 		if t_lbl: t_lbl.text = lm.get_text("APP_TITLE", "ZEN MAHJONG")
 		if sub_lbl: sub_lbl.text = lm.get_text("APP_SUBTITLE", "A TRANQUIL SOLITAIRE EXPERIENCE")
-		if ls_btn: ls_btn.text = lm.get_text("BTN_LEVEL_SELECT", "🏯  Level Selection")
+		if ls_btn: ls_btn.text = lm.get_text("BTN_LEVEL_SELECT", "🏯  Level Selection") + " (200)"
 		if d_btn: d_btn.text = lm.get_text("BTN_DAILY", "📅  Daily Challenge")
 		if tut_btn: tut_btn.text = lm.get_text("BTN_TUTORIAL", "📖  How to Play")
 		if set_btn: set_btn.text = lm.get_text("BTN_SETTINGS", "⚙  Settings & Audio")
-		if v_lbl: v_lbl.text = lm.get_text("VERSION", "Zen Mahjong v1.1.0")
+		if v_lbl: v_lbl.text = "Zen Mahjong v1.2.0 • EmberByte Studios"
 		
 		if c_btn:
 			if max_lvl > 1:
@@ -217,6 +266,18 @@ func _on_profile_pressed() -> void:
 		profile_modal.modulate.a = 0.0
 		var tw = create_tween()
 		tw.tween_property(profile_modal, "modulate:a", 1.0, 0.25)
+
+func _on_support_pressed() -> void:
+	var am = _am()
+	if am: am.play_sfx("button_click")
+	if feedback_modal:
+		if feedback_modal.has_method("open_with_preset"):
+			feedback_modal.open_with_preset(0, "")
+		else:
+			feedback_modal.show()
+		feedback_modal.modulate.a = 0.0
+		var tw = create_tween()
+		tw.tween_property(feedback_modal, "modulate:a", 1.0, 0.22)
 
 func _on_themes_pressed() -> void:
 	var am = _am()

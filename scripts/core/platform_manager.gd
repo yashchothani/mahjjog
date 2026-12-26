@@ -11,6 +11,8 @@ signal in_app_review_requested
 signal share_completed(text: String)
 
 const PLAY_STORE_URL: String = "https://play.google.com/store/apps/details?id=com.zenmahjong.game"
+const WEBSITE_URL: String = "https://zen-mahjong.emberbytestudios.workers.dev"
+const QUERY_API_URL: String = "https://zen-mahjong.emberbytestudios.workers.dev/api/query"
 const FEEDBACK_EMAIL: String = "yashchothani10@gmail.com"
 const DEFAULT_REMOVE_ADS_PRICE: String = "$2.99"
 
@@ -137,14 +139,16 @@ func _on_native_billing_error(msg: String) -> void:
 #                           NATIVE SHARE SHEET
 # ==============================================================================
 
-func build_victory_share_text(level_id: int, time_str: String, percentile_str: String, best_combo: int = 0) -> String:
+func build_victory_share_text(level_id: int, time_str: String, percentile_str: String, best_combo: int = 0, is_pure_seal: bool = false) -> String:
 	var combo_part = " (x%d Zen Flow!)" % best_combo if best_combo >= 2 else ""
-	return "🌸 I just cleared Level %d in Zen Mahjong Solitaire in %s — topping %s of players%s!\nRelax your mind & play free: %s" % [
-		level_id, time_str, percentile_str, combo_part, PLAY_STORE_URL
+	var hard_part = " 🔥 Extra Hard" if level_id >= 81 and level_id <= 200 else ""
+	var seal_part = " 🏅 Pure Gold Seal!" if is_pure_seal else ""
+	return "🌸 I just cleared Level %d%s in Zen Mahjong Solitaire in %s — topping %s of players%s!%s\nRelax your mind & play free: %s" % [
+		level_id, hard_part, time_str, percentile_str, combo_part, seal_part, PLAY_STORE_URL
 	]
 
-func share_victory(level_id: int, time_str: String, percentile_str: String, best_combo: int = 0) -> String:
-	var share_body = build_victory_share_text(level_id, time_str, percentile_str, best_combo)
+func share_victory(level_id: int, time_str: String, percentile_str: String, best_combo: int = 0, is_pure_seal: bool = false) -> String:
+	var share_body = build_victory_share_text(level_id, time_str, percentile_str, best_combo, is_pure_seal)
 	if is_plugin_available and _plugin and _plugin.has_method("shareText"):
 		_plugin.shareText("Zen Mahjong Solitaire", share_body)
 	else:
@@ -164,11 +168,13 @@ func set_daily_reminder(enabled: bool, hour: int = 20, minute: int = 0) -> void:
 		
 	if is_plugin_available and _plugin:
 		if enabled and _plugin.has_method("scheduleDailyReminder"):
+			var streak_days = sm.get_daily_streak() if (sm and sm.has_method("get_daily_streak")) else 0
+			var body_msg = "Your Day %d Zen Streak awaits — play today's puzzle & earn bonus Zen Petals 🌸" % max(1, streak_days) if streak_days > 0 else "Your Zen Garden awaits — unwind with today's puzzle & claim daily Zen Petals 🌸"
 			_plugin.scheduleDailyReminder(
 				hour,
 				minute,
 				"Zen Mahjong Solitaire 🌸",
-				"Your Zen Garden awaits — unwind with today's puzzle & keep your streak alive!"
+				body_msg
 			)
 		elif not enabled and _plugin.has_method("cancelDailyReminder"):
 			_plugin.cancelDailyReminder()
@@ -179,11 +185,30 @@ func set_daily_reminder(enabled: bool, hour: int = 20, minute: int = 0) -> void:
 #                         FEEDBACK & BUG REPORT
 # ==============================================================================
 
-func open_feedback_email() -> void:
-	var app_ver = str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+func build_customer_query_payload(category: String, contact: String, message: String) -> Dictionary:
+	var sm = get_node_or_null("/root/SaveManager")
+	var rlm = get_node_or_null("/root/ResponsiveLayoutManager")
+	var gm = get_node_or_null("/root/GameManager")
+	return {
+		"source": "android_app",
+		"category": category.strip_edges(),
+		"contact": contact.strip_edges(),
+		"message": message.strip_edges(),
+		"app_version": str(ProjectSettings.get_setting("application/config/version", "1.2.0")),
+		"os": OS.get_name(),
+		"layout_profile": rlm.current_profile if rlm else "unknown",
+		"current_level": gm.active_level_id if gm else (int(sm.progress.get("max_unlocked_level", 1)) if sm else 1),
+		"language": str(sm.get_setting("language", "en")) if sm else "en"
+	}
+
+func open_feedback_email(category: String = "General Feedback", message: String = "") -> void:
+	var app_ver = str(ProjectSettings.get_setting("application/config/version", "1.2.0"))
 	var os_name = OS.get_name()
-	var subject = "Zen Mahjong Feedback (v%s - %s)" % [app_ver, os_name]
-	var body = "Hi Zen Mahjong team,\n\nHere is my feedback or bug report:\n\n"
+	var subject = "Zen Mahjong [%s] (v%s - %s)" % [category, app_ver, os_name]
+	var body = "Hi EmberByte Studios,\n\nCategory: %s\n\n%s\n" % [
+		category,
+		message if not message.strip_edges().is_empty() else "Here is my query or request:"
+	]
 	var mailto = "mailto:%s?subject=%s&body=%s" % [
 		FEEDBACK_EMAIL,
 		subject.uri_encode(),

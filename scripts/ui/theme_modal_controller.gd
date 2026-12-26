@@ -49,6 +49,15 @@ func refresh_themes_ui() -> void:
 	var grid = theme_grid if is_instance_valid(theme_grid) else get_node_or_null("%ThemeGrid") as GridContainer
 	if not grid or not sm:
 		return
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_method("get_theme_grid_columns"):
+		grid.columns = rlm.get_theme_grid_columns(self)
+	if rlm and rlm.has_method("get_modal_size"):
+		var sz = rlm.get_modal_size(Vector2(660.0, 500.0), self)
+		offset_left = -sz.x * 0.5
+		offset_right = sz.x * 0.5
+		offset_top = -sz.y * 0.5
+		offset_bottom = sz.y * 0.5
 		
 	for child in grid.get_children():
 		grid.remove_child(child)

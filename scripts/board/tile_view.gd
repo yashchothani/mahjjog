@@ -301,11 +301,27 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 var _shake_tween: Tween = null
+var _blocker_tween: Tween = null
 var _original_position_x: float = NAN
+
+func flash_blocker_cue() -> void:
+	if not highlight_border or not is_inside_tree():
+		return
+	if _blocker_tween and _blocker_tween.is_valid():
+		_blocker_tween.kill()
+	highlight_border.border_color = Color(1.0, 0.48, 0.16, 0.98)
+	_blocker_tween = create_tween()
+	_blocker_tween.tween_interval(0.38)
+	_blocker_tween.tween_callback(func():
+		if is_instance_valid(self):
+			update_state()
+	)
 
 func play_match_animation() -> void:
 	if _shake_tween and _shake_tween.is_valid():
 		_shake_tween.kill()
+	if _blocker_tween and _blocker_tween.is_valid():
+		_blocker_tween.kill()
 	var tween = create_tween().set_parallel(true)
 	tween.tween_property(self, "scale", Vector2(base_scale * 1.2, base_scale * 1.2), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

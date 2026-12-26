@@ -19,6 +19,7 @@ var selected_frame_id: String = "gold"
 @onready var preview_icon: Label = %PreviewIcon
 @onready var preview_frame: Panel = %PreviewFrame
 @onready var name_input: LineEdit = %NameInput
+@onready var journey_stats_label: Label = get_node_or_null("%JourneyStatsLabel") as Label
 var name_edit: LineEdit:
 	get:
 		return name_input if is_instance_valid(name_input) else get_node_or_null("%NameInput")
@@ -93,6 +94,27 @@ func load_current_profile() -> void:
 		if name_input:
 			name_input.text = "Zen Explorer"
 	_update_preview()
+	_update_journey_stats()
+	_apply_responsive_bounds()
+
+func _apply_responsive_bounds() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if not rlm or not rlm.has_method("get_modal_size"):
+		return
+	var sz = rlm.get_modal_size(Vector2(440.0, 520.0), self)
+	offset_left = -sz.x * 0.5
+	offset_right = sz.x * 0.5
+	offset_top = -sz.y * 0.5
+	offset_bottom = sz.y * 0.5
+
+func _update_journey_stats() -> void:
+	var sm = _sm()
+	if journey_stats_label and sm and sm.has_method("get_journey_stats"):
+		var js = sm.get_journey_stats()
+		journey_stats_label.text = "%s %s • %d 🌸 Petals • %d/200 Cleared • 🏅 %d Seals • %d Active Days" % [
+			js["loyalty_icon"], js["loyalty_tier"], int(js["zen_petals"]),
+			int(js["levels_cleared"]), int(js["pure_seals"]), int(js["active_days"])
+		]
 
 func _select_tab(index: int) -> void:
 	current_tab = index

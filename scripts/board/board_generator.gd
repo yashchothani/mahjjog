@@ -14,9 +14,10 @@ class GenerationResult:
 
 static func generate_level(level_id: int, seed_offset: int = 0) -> GenerationResult:
 	var layout = BoardLayout.get_layout_by_id(level_id)
-	return generate_from_layout(layout, level_id + seed_offset * 1000)
+	var diff_profile = BoardLayout.get_difficulty_profile(level_id)
+	return generate_from_layout(layout, level_id + seed_offset * 1000, diff_profile)
 
-static func generate_from_layout(layout, seed_value: int) -> GenerationResult:
+static func generate_from_layout(layout, seed_value: int, difficulty_profile: String = "normal") -> GenerationResult:
 	var result = GenerationResult.new()
 	result.layout_name = layout.name
 	
@@ -60,14 +61,33 @@ static func generate_from_layout(layout, seed_value: int) -> GenerationResult:
 					return a.z > b.z
 				return a.x < b.x
 			)
-			var top_cand_count = min(free_tiles.size(), 6)
+			var is_extra = (difficulty_profile == "extra_hard" or difficulty_profile == "supreme")
+			var top_cand_count = min(free_tiles.size(), 3 if difficulty_profile == "supreme" else (4 if difficulty_profile == "extra_hard" else 6))
 			var idx1 = attempt_rng.randi_range(0, top_cand_count - 1)
 			var pos1 = free_tiles[idx1]
 			free_tiles.remove_at(idx1)
 			
-			var top_cand_count2 = min(free_tiles.size(), 6)
-			var idx2 = attempt_rng.randi_range(0, top_cand_count2 - 1)
-			var pos2 = free_tiles[idx2]
+			var pos2: Vector3i
+			if is_extra and free_tiles.size() >= 2:
+				# Extra Hard / Supreme: deliberately pair tiles across different layers & distant wings
+				# so players must scan the whole 3D board and think several moves ahead!
+				var best_idx := 0
+				var best_score := -999.0
+				var scan_limit = min(free_tiles.size(), 8)
+				for c_i in range(scan_limit):
+					var cand = free_tiles[c_i]
+					var score = float(abs(cand.x - pos1.x)) * 1.4 + float(abs(cand.y - pos1.y)) * 0.8
+					if cand.z != pos1.z:
+						score += 12.0
+					score += attempt_rng.randf_range(0.0, 4.0)
+					if score > best_score:
+						best_score = score
+						best_idx = c_i
+				pos2 = free_tiles[best_idx]
+			else:
+				var top_cand_count2 = min(free_tiles.size(), 6)
+				var idx2 = attempt_rng.randi_range(0, top_cand_count2 - 1)
+				pos2 = free_tiles[idx2]
 			
 			# Pick a matching pair from our pool
 			var pair_tiles = pool_copy.pop_back()
