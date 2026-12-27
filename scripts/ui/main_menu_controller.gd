@@ -33,6 +33,7 @@ const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 @onready var settings_btn: Button = $BottomDockWrap/BottomDock/DockHBox/SettingsBtn
 @onready var version_label: Label = $VersionLabel
 
+@onready var modal_backdrop: ColorRect = get_node_or_null("Modals/ModalBackdrop") as ColorRect
 @onready var tutorial_modal: PanelContainer = $Modals/TutorialModal
 @onready var profile_modal: Control = get_node_or_null("Modals/ProfileModal") as Control
 @onready var streak_modal: Control = get_node_or_null("Modals/StreakModal") as Control
@@ -85,6 +86,11 @@ func _get_tutorial_modal() -> PanelContainer:
 func _ready() -> void:
 	_apply_imperial_styling()
 
+	if modal_backdrop:
+		modal_backdrop.hide()
+		if not modal_backdrop.gui_input.is_connected(_on_modal_backdrop_gui_input):
+			modal_backdrop.gui_input.connect(_on_modal_backdrop_gui_input)
+
 	var tut_modal = _get_tutorial_modal()
 	if tut_modal:
 		tut_modal.hide()
@@ -94,24 +100,29 @@ func _ready() -> void:
 
 	if profile_modal:
 		profile_modal.hide()
-		if profile_modal.has_signal("profile_saved"):
-			if not profile_modal.profile_saved.is_connected(_update_ui_state):
-				profile_modal.profile_saved.connect(_update_ui_state)
+		if profile_modal.has_signal("profile_saved") and not profile_modal.profile_saved.is_connected(_update_ui_state):
+			profile_modal.profile_saved.connect(_update_ui_state)
+		if profile_modal.has_signal("closed") and not profile_modal.closed.is_connected(_on_any_modal_closed):
+			profile_modal.closed.connect(_on_any_modal_closed)
 
 	if streak_modal:
 		streak_modal.hide()
-		if streak_modal.has_signal("reward_claimed"):
-			if not streak_modal.reward_claimed.is_connected(_on_streak_reward_claimed):
-				streak_modal.reward_claimed.connect(_on_streak_reward_claimed)
+		if streak_modal.has_signal("reward_claimed") and not streak_modal.reward_claimed.is_connected(_on_streak_reward_claimed):
+			streak_modal.reward_claimed.connect(_on_streak_reward_claimed)
+		if streak_modal.has_signal("closed") and not streak_modal.closed.is_connected(_on_any_modal_closed):
+			streak_modal.closed.connect(_on_any_modal_closed)
 
 	if theme_modal:
 		theme_modal.hide()
-		if theme_modal.has_signal("theme_selected"):
-			if not theme_modal.theme_selected.is_connected(_on_theme_changed_signal):
-				theme_modal.theme_selected.connect(_on_theme_changed_signal)
+		if theme_modal.has_signal("theme_selected") and not theme_modal.theme_selected.is_connected(_on_theme_changed_signal):
+			theme_modal.theme_selected.connect(_on_theme_changed_signal)
+		if theme_modal.has_signal("closed") and not theme_modal.closed.is_connected(_on_any_modal_closed):
+			theme_modal.closed.connect(_on_any_modal_closed)
 
 	if feedback_modal:
 		feedback_modal.hide()
+		if feedback_modal.has_signal("closed") and not feedback_modal.closed.is_connected(_on_any_modal_closed):
+			feedback_modal.closed.connect(_on_any_modal_closed)
 
 	_apply_active_theme()
 	_apply_responsive_layout()
@@ -428,15 +439,54 @@ func _update_ui_state() -> void:
 func _on_language_changed_signal(_new_code: String) -> void:
 	_update_ui_state()
 
+func _get_all_modals() -> Array[Control]:
+	var list: Array[Control] = []
+	for m in [_get_tutorial_modal(), profile_modal, streak_modal, theme_modal, feedback_modal]:
+		if m != null and is_instance_valid(m):
+			list.append(m)
+	return list
+
+func _close_all_modals() -> void:
+	for m in _get_all_modals():
+		m.hide()
+	if modal_backdrop:
+		modal_backdrop.hide()
+
+func _open_modal(target: Control) -> void:
+	if target == null:
+		return
+	for m in _get_all_modals():
+		if m != target:
+			m.hide()
+	if modal_backdrop:
+		modal_backdrop.show()
+	target.show()
+	target.modulate.a = 0.0
+	var tw = create_tween()
+	tw.tween_property(target, "modulate:a", 1.0, 0.22)
+
+func _on_any_modal_closed() -> void:
+	var any_visible := false
+	for m in _get_all_modals():
+		if m.visible:
+			any_visible = true
+			break
+	if not any_visible and modal_backdrop:
+		modal_backdrop.hide()
+
+func _on_modal_backdrop_gui_input(event: InputEvent) -> void:
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
+		var am = _am()
+		if am: am.play_sfx("button_click")
+		_close_all_modals()
+		accept_event()
+
 func _on_profile_pressed() -> void:
 	var am = _am()
 	if am: am.play_sfx("button_click")
 	if profile_modal:
 		profile_modal.load_current_profile()
-		profile_modal.show()
-		profile_modal.modulate.a = 0.0
-		var tw = create_tween()
-		tw.tween_property(profile_modal, "modulate:a", 1.0, 0.25)
+		_open_modal(profile_modal)
 
 func _on_support_pressed() -> void:
 	var am = _am()
@@ -444,11 +494,7 @@ func _on_support_pressed() -> void:
 	if feedback_modal:
 		if feedback_modal.has_method("open_with_preset"):
 			feedback_modal.open_with_preset(0, "")
-		else:
-			feedback_modal.show()
-		feedback_modal.modulate.a = 0.0
-		var tw = create_tween()
-		tw.tween_property(feedback_modal, "modulate:a", 1.0, 0.22)
+		_open_modal(feedback_modal)
 
 func _on_themes_pressed() -> void:
 	var am = _am()
@@ -456,20 +502,14 @@ func _on_themes_pressed() -> void:
 	if theme_modal:
 		if theme_modal.has_method("refresh_themes_ui"):
 			theme_modal.refresh_themes_ui()
-		theme_modal.show()
-		theme_modal.modulate.a = 0.0
-		var tw = create_tween()
-		tw.tween_property(theme_modal, "modulate:a", 1.0, 0.25)
+		_open_modal(theme_modal)
 
 func _on_streak_pressed() -> void:
 	var am = _am()
 	if am: am.play_sfx("button_click")
 	if streak_modal:
 		streak_modal.refresh_streak_ui()
-		streak_modal.show()
-		streak_modal.modulate.a = 0.0
-		var tw = create_tween()
-		tw.tween_property(streak_modal, "modulate:a", 1.0, 0.25)
+		_open_modal(streak_modal)
 
 func _on_continue_pressed() -> void:
 	var am = _am()
@@ -512,10 +552,7 @@ func _on_tutorial_pressed() -> void:
 		am.play_sfx("button_click")
 	var modal = _get_tutorial_modal()
 	if modal:
-		modal.show()
-		modal.modulate.a = 0.0
-		var tw = create_tween()
-		tw.tween_property(modal, "modulate:a", 1.0, 0.25)
+		_open_modal(modal)
 
 func _on_tutorial_close_pressed() -> void:
 	var am = _am()
@@ -524,3 +561,4 @@ func _on_tutorial_close_pressed() -> void:
 	var modal = _get_tutorial_modal()
 	if modal:
 		modal.hide()
+	_on_any_modal_closed()

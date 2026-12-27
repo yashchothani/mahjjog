@@ -306,11 +306,18 @@ func record_level_completion(level_id: int, time_seconds: float, moves_count: in
 		"best_moves": best_moves
 	}
 	
-	var next_level = level_id + 1
-	if next_level > progress["max_unlocked_level"]:
-		progress["max_unlocked_level"] = next_level
-	if level_id >= 200 and next_level > int(progress.get("endless_highest_level", 200)):
-		progress["endless_highest_level"] = next_level
+	var cur_max: int = int(progress.get("max_unlocked_level", 1))
+	var next_level: int = level_id + 1
+	if level_id <= 200:
+		# Strict sequential progression: Level 1 -> Level 2 -> Level 3 -> ... -> Level 200
+		if level_id <= cur_max and next_level > cur_max:
+			progress["max_unlocked_level"] = mini(next_level, 200)
+		if level_id == 200 and int(progress.get("endless_highest_level", 200)) < 201:
+			progress["endless_highest_level"] = 201
+	else:
+		# Endless levels (201+) advance only the endless track, never skipping campaign levels
+		if next_level > int(progress.get("endless_highest_level", 200)):
+			progress["endless_highest_level"] = next_level
 		
 	# Extra Hard Pure Gold Seal (cleared without Hint or Shuffle!)
 	var earned_pure_seal := false

@@ -44,6 +44,7 @@ const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 @onready var privacy_btn: Button = $CenterContainer/Panel/VBox/PrivacyBtn
 @onready var back_btn: Button = $CenterContainer/Panel/VBox/BackBtn
 
+@onready var modal_backdrop: ColorRect = get_node_or_null("Modals/ModalBackdrop") as ColorRect
 @onready var profile_modal: Control = $Modals/ProfileModal
 @onready var theme_modal: Control = get_node_or_null("Modals/ThemeModal") as Control
 @onready var feedback_modal: Control = get_node_or_null("Modals/FeedbackModal") as Control
@@ -139,16 +140,28 @@ func _ready() -> void:
 		if not lm.language_changed.is_connected(_on_language_changed_signal):
 			lm.language_changed.connect(_on_language_changed_signal)
 			
-	if profile_modal and profile_modal.has_signal("profile_saved"):
-		if not profile_modal.profile_saved.is_connected(_on_profile_saved):
+	if modal_backdrop:
+		modal_backdrop.hide()
+		if not modal_backdrop.gui_input.is_connected(_on_modal_backdrop_gui_input):
+			modal_backdrop.gui_input.connect(_on_modal_backdrop_gui_input)
+
+	if profile_modal:
+		profile_modal.hide()
+		if profile_modal.has_signal("profile_saved") and not profile_modal.profile_saved.is_connected(_on_profile_saved):
 			profile_modal.profile_saved.connect(_on_profile_saved)
-			
+		if profile_modal.has_signal("closed") and not profile_modal.closed.is_connected(_on_any_modal_closed):
+			profile_modal.closed.connect(_on_any_modal_closed)
+
 	if theme_modal:
 		theme_modal.hide()
 		if theme_modal.has_signal("theme_selected") and not theme_modal.theme_selected.is_connected(_on_theme_changed):
 			theme_modal.theme_selected.connect(_on_theme_changed)
+		if theme_modal.has_signal("closed") and not theme_modal.closed.is_connected(_on_any_modal_closed):
+			theme_modal.closed.connect(_on_any_modal_closed)
 	if feedback_modal:
 		feedback_modal.hide()
+		if feedback_modal.has_signal("closed") and not feedback_modal.closed.is_connected(_on_any_modal_closed):
+			feedback_modal.closed.connect(_on_any_modal_closed)
 		
 	_apply_responsive_layout()
 	var rlm = _get_autoload("ResponsiveLayoutManager")
@@ -338,12 +351,45 @@ func _update_localized_texts() -> void:
 func _on_language_changed_signal(_new_code: String) -> void:
 	_update_localized_texts()
 
+func _close_all_modals() -> void:
+	for m in [profile_modal, theme_modal, feedback_modal]:
+		if m:
+			m.hide()
+	if modal_backdrop:
+		modal_backdrop.hide()
+
+func _open_modal(target: Control) -> void:
+	if target == null:
+		return
+	for m in [profile_modal, theme_modal, feedback_modal]:
+		if m and m != target:
+			m.hide()
+	if modal_backdrop:
+		modal_backdrop.show()
+	target.show()
+
+func _on_any_modal_closed() -> void:
+	var any_vis := false
+	for m in [profile_modal, theme_modal, feedback_modal]:
+		if m and m.visible:
+			any_vis = true
+			break
+	if not any_vis and modal_backdrop:
+		modal_backdrop.hide()
+
+func _on_modal_backdrop_gui_input(event: InputEvent) -> void:
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
+		var am = _am()
+		if am: am.play_sfx("button_click")
+		_close_all_modals()
+		accept_event()
+
 func _on_edit_profile_pressed() -> void:
 	var am = _am()
 	if am: am.play_sfx("button_click")
 	if profile_modal:
 		profile_modal.load_current_profile()
-		profile_modal.visible = true
+		_open_modal(profile_modal)
 
 func _on_themes_pressed() -> void:
 	var am = _am()
@@ -351,7 +397,7 @@ func _on_themes_pressed() -> void:
 	if theme_modal:
 		if theme_modal.has_method("refresh_themes_ui"):
 			theme_modal.refresh_themes_ui()
-		theme_modal.visible = true
+		_open_modal(theme_modal)
 
 func _on_remove_ads_pressed() -> void:
 	var am = _am()
@@ -373,8 +419,7 @@ func _on_feedback_pressed() -> void:
 	if feedback_modal:
 		if feedback_modal.has_method("open_with_preset"):
 			feedback_modal.open_with_preset(0, "")
-		else:
-			feedback_modal.show()
+		_open_modal(feedback_modal)
 		return
 	var pm = _pm()
 	if pm and pm.has_method("open_feedback_email"):

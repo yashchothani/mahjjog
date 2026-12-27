@@ -31,9 +31,28 @@ static func run_tests(tree: SceneTree) -> void:
 	
 	menu_scene._on_tutorial_pressed()
 	assert(menu_scene.get_node("Modals/TutorialModal").visible == true, "Tutorial should be visible")
-	menu_scene._on_tutorial_close_pressed()
-	assert(menu_scene.get_node("Modals/TutorialModal").visible == false, "Tutorial should close")
-	print("  -> Main Menu UI elements and tutorial modal verified!")
+	assert(menu_scene.get_node("Modals/ModalBackdrop").visible == true, "Backdrop must show when modal opens")
+	# Switching to Profile modal while Guide is open must close Guide automatically (no stacked modals!)
+	menu_scene._on_profile_pressed()
+	assert(menu_scene.get_node("Modals/TutorialModal").visible == false, "Guide modal must auto-close when Profile opens")
+	assert(menu_scene.get_node("Modals/ProfileModal").visible == true, "Profile modal should be visible")
+	menu_scene._close_all_modals()
+	assert(menu_scene.get_node("Modals/ProfileModal").visible == false, "Profile modal should close")
+	assert(menu_scene.get_node("Modals/ModalBackdrop").visible == false, "Backdrop should hide when all modals close")
+	# Verify strict sequential level unlocking: Level 1 -> Level 2 -> Level 3
+	var sm_prog = tree.root.get_node_or_null("SaveManager")
+	if sm_prog:
+		var prev_max = sm_prog.progress.get("max_unlocked_level", 1)
+		sm_prog.progress["max_unlocked_level"] = 1
+		assert(sm_prog.is_level_unlocked(1) == true and sm_prog.is_level_unlocked(2) == false, "Only Level 1 unlocked initially")
+		sm_prog.record_level_completion(1, 45.0, 17, 3)
+		assert(sm_prog.progress["max_unlocked_level"] == 2 and sm_prog.is_level_unlocked(2) == true and sm_prog.is_level_unlocked(3) == false, "Beating Level 1 must unlock ONLY Level 2")
+		sm_prog.record_level_completion(2, 50.0, 17, 3)
+		assert(sm_prog.progress["max_unlocked_level"] == 3 and sm_prog.is_level_unlocked(3) == true and sm_prog.is_level_unlocked(4) == false, "Beating Level 2 must unlock ONLY Level 3")
+		sm_prog.record_level_completion(201, 90.0, 60, 3)
+		assert(sm_prog.progress["max_unlocked_level"] == 3, "Endless level must NOT skip campaign levels")
+		sm_prog.progress["max_unlocked_level"] = prev_max
+	print("  -> Main Menu single-modal exclusivity & sequential 1->2->3 unlocking verified!")
 	tree.root.remove_child(menu_scene)
 	menu_scene.free()
 	

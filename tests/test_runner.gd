@@ -24,6 +24,11 @@ func _run_all() -> void:
 	print("====================================================")
 	print("       ZEN MAHJONG - MASTER TEST & DEBUG SUITE      ")
 	print("====================================================")
+
+	# Backup existing user save so automated tests NEVER pollute real player progress
+	var save_path := "user://zen_mahjong_save.json"
+	var had_orig_save := FileAccess.file_exists(save_path)
+	var orig_save_bytes := FileAccess.get_file_as_bytes(save_path) if had_orig_save else PackedByteArray()
 	
 	# Bootstrap singletons if running headless script standalone
 	if not root.has_node("SaveManager"):
@@ -121,6 +126,14 @@ func _run_all() -> void:
 	print("====================================================")
 	if root.has_node("AudioManager"):
 		root.get_node("AudioManager").stop_all()
+	# Restore real user save state (or delete test-created save)
+	if had_orig_save:
+		var rf := FileAccess.open(save_path, FileAccess.WRITE)
+		if rf:
+			rf.store_buffer(orig_save_bytes)
+			rf.close()
+	elif FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	await process_frame
 	await process_frame
 	quit(0)

@@ -155,6 +155,11 @@ func _on_endless_pressed() -> void:
 	var am = _am()
 	if am:
 		am.play_sfx("button_click")
+	var sm = _sm()
+	var completed_200 = sm and sm.progress.get("completed_levels", {}).has("200")
+	if not completed_200:
+		_set_tier_filter("sovereign")
+		return
 	var gm = _gm()
 	if gm and gm.has_method("start_endless_mode"):
 		gm.start_endless_mode()

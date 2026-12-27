@@ -867,6 +867,11 @@ func _show_modal(modal: Control) -> void:
 		_toast_tween.kill()
 	if toast_panel:
 		toast_panel.hide()
+	# Ensure only one modal is visible at a time (no stacked windows)
+	for m_path in ["Modals/PauseModal", "Modals/VictoryModal", "Modals/NoMovesModal", "Modals/TutorialModal", "Modals/FeedbackModal"]:
+		var m = _get_modal(m_path)
+		if m and m != modal:
+			m.hide()
 	var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 	if backdrop:
 		backdrop.show()
