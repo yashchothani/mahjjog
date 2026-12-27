@@ -12,6 +12,7 @@ signal combo_changed(combo_count: int, max_combo: int)
 signal auto_finish_available_changed(available: bool)
 signal blocked_tile_tapped(reason: String)
 signal user_zoom_changed(zoom_level: float)
+signal board_scale_changed(base_fit_scale: float, current_user_zoom: float)
 
 const MahjongTileData = preload("res://scripts/data/mahjong_tile_data.gd")
 const BoardLayout = preload("res://scripts/board/board_layout.gd")
@@ -47,6 +48,7 @@ var _active_fx_nodes: Array[Control] = []
 
 # Pinch-to-zoom & pan state for dense mobile 144-tile boards
 var user_zoom: float = 1.0
+var last_base_fit_scale: float = 1.0
 var user_pan: Vector2 = Vector2.ZERO
 var _touch_points: Dictionary = {} # touch_index -> Vector2
 var _pinch_start_dist: float = 0.0
@@ -242,8 +244,8 @@ func _center_board(animate: bool = false) -> void:
 	
 	# Tighter margins on compact mobile screens so tiles stay as large as possible!
 	var compact_screen = (size.x < 680.0 or size.y < 520.0)
-	var pad_x = 12.0 if compact_screen else 28.0
-	var pad_y = 10.0 if compact_screen else 24.0
+	var pad_x = 6.0 if compact_screen else 24.0
+	var pad_y = 6.0 if compact_screen else 20.0
 	var available_w = max(80.0, size.x - pad_x * 2.0)
 	var available_h = max(80.0, size.y - pad_y * 2.0)
 	
@@ -255,7 +257,9 @@ func _center_board(animate: bool = false) -> void:
 		max_scale = 1.85 if compact_screen else 1.48
 		
 	var base_fit_scale = min(max_scale, min(available_w / board_width, available_h / board_height))
+	last_base_fit_scale = base_fit_scale
 	var fit_scale = base_fit_scale * clampf(user_zoom, 1.0, 2.2)
+	board_scale_changed.emit(base_fit_scale, user_zoom)
 	
 	# Clamp user pan so the board never drifts off screen when zoomed in
 	if user_zoom <= 1.02:

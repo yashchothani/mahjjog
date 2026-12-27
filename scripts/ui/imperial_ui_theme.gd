@@ -242,23 +242,20 @@ static func make_gold_accent_btn_style(state: String = "normal", radius: int = 1
 
 static func make_dock_panel_style() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.045, 0.155, 0.118, 0.95)
+	sb.bg_color = Color(0.045, 0.155, 0.118, 0.96)
 	sb.border_width_left = 2
 	sb.border_width_top = 2
 	sb.border_width_right = 2
-	sb.border_width_bottom = 0
+	sb.border_width_bottom = 2
 	sb.border_color = COL_GOLD_BRIGHT
-	sb.corner_radius_top_left = 28
-	sb.corner_radius_top_right = 28
-	sb.corner_radius_bottom_left = 0
-	sb.corner_radius_bottom_right = 0
+	sb.set_corner_radius_all(24)
 	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
 	sb.shadow_size = 14
-	sb.shadow_offset = Vector2(0, -3)
-	sb.content_margin_left = 22.0
-	sb.content_margin_right = 22.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
+	sb.shadow_offset = Vector2(0, 4)
+	sb.content_margin_left = 20.0
+	sb.content_margin_right = 20.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
 	return sb
 
 static func make_dock_item_style(state: String = "normal") -> StyleBoxFlat:

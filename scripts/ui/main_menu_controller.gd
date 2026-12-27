@@ -27,9 +27,8 @@ const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 
 @onready var bottom_dock_wrap: CenterContainer = get_node_or_null("BottomDockWrap") as CenterContainer
 @onready var dock_hbox: HBoxContainer = get_node_or_null("BottomDockWrap/BottomDock/DockHBox") as HBoxContainer
-@onready var dock_levels_btn: Button = get_node_or_null("BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn") as Button
-@onready var dock_daily_btn: Button = get_node_or_null("BottomDockWrap/BottomDock/DockHBox/DockDailyBtn") as Button
 @onready var tutorial_btn: Button = $BottomDockWrap/BottomDock/DockHBox/TutorialBtn
+@onready var dock_profile_btn: Button = get_node_or_null("BottomDockWrap/BottomDock/DockHBox/DockProfileBtn") as Button
 @onready var dock_support_btn: Button = get_node_or_null("BottomDockWrap/BottomDock/DockHBox/DockSupportBtn") as Button
 @onready var settings_btn: Button = $BottomDockWrap/BottomDock/DockHBox/SettingsBtn
 @onready var version_label: Label = $VersionLabel
@@ -42,6 +41,7 @@ const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 
 var _cta_sheen_mat: ShaderMaterial = null
 var _crest_bob_tween: Tween = null
+var _banner_height_px: int = 0
 
 func _get_autoload(autoload_name: String) -> Node:
 	var tree = Engine.get_main_loop() as SceneTree
@@ -127,8 +127,14 @@ func _ready() -> void:
 		am.play_menu_music()
 
 	var ads = _ads()
-	if ads and ads.has_method("ensure_banner_visible"):
-		ads.ensure_banner_visible(false)
+	if ads:
+		if ads.has_signal("banner_visibility_changed") and not ads.banner_visibility_changed.is_connected(_on_banner_visibility_changed):
+			ads.banner_visibility_changed.connect(_on_banner_visibility_changed)
+		if ads.has_method("ensure_banner_visible"):
+			ads.ensure_banner_visible(false)
+		if ads.is_plugin_available and ads.has_method("get_banner_height_px"):
+			_banner_height_px = ads.get_banner_height_px()
+			_apply_responsive_layout()
 
 	var lm = _lm()
 	if lm and lm.has_signal("language_changed"):
@@ -158,6 +164,15 @@ func _exit_tree() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
 		rlm.layout_changed.disconnect(_on_layout_changed)
+	var ads = _ads()
+	if ads and ads.has_signal("banner_visibility_changed") and ads.banner_visibility_changed.is_connected(_on_banner_visibility_changed):
+		ads.banner_visibility_changed.disconnect(_on_banner_visibility_changed)
+
+func _on_banner_visibility_changed(vis: bool, height_px: int) -> void:
+	var ads = _ads()
+	if ads and ads.is_plugin_available:
+		_banner_height_px = height_px if vis else 0
+		_apply_responsive_layout()
 
 func _apply_imperial_styling() -> void:
 	ImperialUITheme.apply_imperial_theme(self)
@@ -205,8 +220,8 @@ func _apply_imperial_styling() -> void:
 			if lbl:
 				ImperialUITheme.apply_ui_font(lbl, 14, "bold")
 
-	# Curved Imperial 5-Icon Bottom Dock
-	for dock_btn in [dock_levels_btn, dock_daily_btn, tutorial_btn, dock_support_btn, settings_btn]:
+	# Floating Imperial 4-Icon Capsule Bottom Dock
+	for dock_btn in [tutorial_btn, dock_profile_btn, dock_support_btn, settings_btn]:
 		if dock_btn:
 			ImperialUITheme.style_button(dock_btn, "dock")
 			ImperialUITheme.attach_button_juice(dock_btn, false)
@@ -260,13 +275,19 @@ func _apply_responsive_layout() -> void:
 		top_bar.offset_right = -14.0 - float(safe["right"])
 		top_bar.add_theme_constant_override("separation", 6 if compact_w else 10)
 
+	var banner_logical := 0.0
+	var win_height := float(DisplayServer.window_get_size().y)
+	if _banner_height_px > 0 and win_height > 0.0:
+		banner_logical = clampf(float(_banner_height_px) * (vp_size.y / win_height), 0.0, 96.0)
+	var bot_reserve := maxf(bot_pad, banner_logical) + (10.0 if compact_h else 14.0)
+
 	if bottom_dock_wrap:
-		bottom_dock_wrap.offset_bottom = -bot_pad
-		bottom_dock_wrap.offset_top = (-62.0 if compact_h else -72.0) - bot_pad
+		bottom_dock_wrap.offset_bottom = -bot_reserve
+		bottom_dock_wrap.offset_top = (-60.0 if compact_h else -68.0) - bot_reserve
 
 	if center_container:
 		center_container.offset_top = top_pad + (54.0 if compact_h else 62.0)
-		center_container.offset_bottom = -(66.0 if compact_h else 78.0) - bot_pad
+		center_container.offset_bottom = -(68.0 if compact_h else 86.0) - bot_reserve
 
 	if main_vbox:
 		main_vbox.add_theme_constant_override("separation", 8 if compact_h else 14)
@@ -302,10 +323,10 @@ func _apply_responsive_layout() -> void:
 					ImperialUITheme.apply_ui_font(lbl, 13 if compact_w else (12 if compact_h else 14), "bold")
 
 	if dock_hbox:
-		dock_hbox.add_theme_constant_override("separation", 6 if compact_w else 20)
-		var dw = clampf((vp_size.x - 56.0) / 5.0, 62.0, 82.0) if compact_w else 78.0
+		dock_hbox.add_theme_constant_override("separation", 12 if compact_w else 22)
+		var dw = clampf((vp_size.x - 84.0) / 4.0, 68.0, 86.0) if compact_w else 80.0
 		var dh = 46.0 if compact_h else 54.0
-		for db in [dock_levels_btn, dock_daily_btn, tutorial_btn, dock_support_btn, settings_btn]:
+		for db in [tutorial_btn, dock_profile_btn, dock_support_btn, settings_btn]:
 			if db:
 				db.custom_minimum_size = Vector2(dw, dh)
 
@@ -396,9 +417,8 @@ func _update_ui_state() -> void:
 		_set_card_label(level_select_btn, "200 Levels")
 		_set_card_label(daily_btn, "Daily Crown")
 		_set_card_label(themes_btn, lm.get_text("BTN_THEMES_SHORT", "Themes"))
-		_set_dock_label(dock_levels_btn, "Levels")
-		_set_dock_label(dock_daily_btn, "Daily")
 		_set_dock_label(tutorial_btn, "Guide")
+		_set_dock_label(dock_profile_btn, "Profile")
 		_set_dock_label(dock_support_btn, "Support")
 		_set_dock_label(settings_btn, "Settings")
 

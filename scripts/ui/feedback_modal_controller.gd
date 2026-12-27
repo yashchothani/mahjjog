@@ -247,7 +247,7 @@ func _on_email_fallback_pressed() -> void:
 	if pm and pm.has_method("open_feedback_email"):
 		pm.open_feedback_email(cat, msg)
 	else:
-		OS.shell_open("mailto:yashchothani10@gmail.com?subject=Zen%20Mahjong%20Query")
+		OS.shell_open("mailto:emberbytestudios6@gmail.com?subject=Zen%20Mahjong%20Query")
 
 func _on_close_pressed() -> void:
 	var am = _get_autoload("AudioManager")

@@ -13,7 +13,7 @@ signal share_completed(text: String)
 const PLAY_STORE_URL: String = "https://play.google.com/store/apps/details?id=com.zenmahjong.game"
 const WEBSITE_URL: String = "https://zen-mahjong.emberbytestudios.workers.dev"
 const QUERY_API_URL: String = "https://zen-mahjong.emberbytestudios.workers.dev/api/query"
-const FEEDBACK_EMAIL: String = "yashchothani10@gmail.com"
+const FEEDBACK_EMAIL: String = "emberbytestudios6@gmail.com"
 const DEFAULT_REMOVE_ADS_PRICE: String = "$2.99"
 
 var is_plugin_available: bool = false

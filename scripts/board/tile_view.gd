@@ -94,19 +94,20 @@ func _build_visuals() -> void:
 	var border_color: Color = Color(0.28, 0.24, 0.18, 1.0) if large_mode else theme_colors.get("tile_border", Color(0.85, 0.78, 0.65, 1.0))
 	var accent_color: Color = theme_colors.get("accent", Color(0.83, 0.68, 0.28, 1.0))
 		
-	# 1. 3D Imperial Jade Depth Base Layer (Lacquer bevel + ambient shadow)
+	# 1. 3D Imperial Jade Depth Base Layer (Progressive multi-layer elevation shadow)
+	var z_depth := mini(grid_pos.z, 5)
 	var base_style = StyleBoxFlat.new()
-	base_style.bg_color = bevel_color
+	base_style.bg_color = bevel_color.darkened(0.05 * float(max(0, 2 - z_depth)))
 	base_style.border_width_right = 1
 	base_style.border_width_bottom = 2
-	base_style.border_color = bevel_color.darkened(0.35)
+	base_style.border_color = accent_color.darkened(0.35) if z_depth >= 2 else bevel_color.darkened(0.35)
 	base_style.corner_radius_top_left = 7
 	base_style.corner_radius_top_right = 7
 	base_style.corner_radius_bottom_left = 7
 	base_style.corner_radius_bottom_right = 7
-	base_style.shadow_color = Color(0, 0, 0, 0.52 if large_mode else 0.46)
-	base_style.shadow_size = 5
-	base_style.shadow_offset = Vector2(2, 4)
+	base_style.shadow_color = Color(0, 0, 0, minf(0.68, 0.46 + float(z_depth) * 0.05))
+	base_style.shadow_size = 5 + z_depth
+	base_style.shadow_offset = Vector2(2 + mini(z_depth, 2), 4 + mini(z_depth, 3))
 	
 	base_panel = Panel.new()
 	base_panel.position = Vector2(BEVEL_DEPTH * 0.5, BEVEL_DEPTH)
@@ -115,9 +116,9 @@ func _build_visuals() -> void:
 	base_panel.add_theme_stylebox_override("panel", base_style)
 	add_child(base_panel)
 	
-	# 2. Sculpted Porcelain Face (Luminous Warm Ivory + Gold-Tinted Rim)
+	# 2. Sculpted Porcelain Face (Subtle height luminance so upper layers pop cleanly)
 	var face_style = StyleBoxFlat.new()
-	face_style.bg_color = face_color
+	face_style.bg_color = face_color.darkened(0.05) if z_depth == 0 else face_color.lightened(minf(0.04, float(z_depth) * 0.01))
 	face_style.border_width_left = 2 if large_mode else 1
 	face_style.border_width_top = 2 if large_mode else 1
 	face_style.border_width_right = 3 if large_mode else 2

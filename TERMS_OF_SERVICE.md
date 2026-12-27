@@ -87,5 +87,5 @@ If you have any questions, comments, or legal inquiries concerning these Terms o
 
 * **Developer:** EmberByte Studios
 * **Application:** Zen Mahjong Solitaire (`com.zenmahjong.game`)
-* **Email:** yashchothani10@gmail.com
+* **Email:** emberbytestudios6@gmail.com
 * **Repository:** [https://github.com/yashchothani/mahjjog](https://github.com/yashchothani/mahjjog)

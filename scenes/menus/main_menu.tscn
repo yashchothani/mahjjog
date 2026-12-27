@@ -94,19 +94,22 @@ content_margin_right = 16.0
 content_margin_bottom = 4.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_panel"]
-bg_color = Color(0.045, 0.155, 0.118, 0.95)
+bg_color = Color(0.045, 0.155, 0.118, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
+border_width_bottom = 2
 border_color = Color(0.955, 0.835, 0.46, 1)
-corner_radius_top_left = 28
-corner_radius_top_right = 28
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
 shadow_color = Color(0, 0, 0, 0.65)
 shadow_size = 14
-shadow_offset = Vector2(0, -3)
-content_margin_left = 22.0
+shadow_offset = Vector2(0, 4)
+content_margin_left = 20.0
+content_margin_right = 20.0
 content_margin_top = 6.0
-content_margin_right = 22.0
 content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_item"]
@@ -415,7 +418,8 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -72.0
+offset_top = -84.0
+offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -427,80 +431,10 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_dock_panel")
 [node name="DockHBox" type="HBoxContainer" parent="BottomDockWrap/BottomDock"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 18
-
-[node name="DockLevelsBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
-custom_minimum_size = Vector2(74, 54)
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_dock_item")
-
-[node name="VBox" type="VBoxContainer" parent="BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
-
-[node name="Icon" type="TextureRect" parent="BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn/VBox"]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-texture = ExtResource("14_ic_lvl")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
-theme_override_font_sizes/font_size = 11
-text = "Levels"
-horizontal_alignment = 1
-
-[node name="DockDailyBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
-custom_minimum_size = Vector2(74, 54)
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_dock_item")
-
-[node name="VBox" type="VBoxContainer" parent="BottomDockWrap/BottomDock/DockHBox/DockDailyBtn"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 2
-
-[node name="Icon" type="TextureRect" parent="BottomDockWrap/BottomDock/DockHBox/DockDailyBtn/VBox"]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-texture = ExtResource("17_ic_cal")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="BottomDockWrap/BottomDock/DockHBox/DockDailyBtn/VBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
-theme_override_font_sizes/font_size = 11
-text = "Daily"
-horizontal_alignment = 1
+theme_override_constants/separation = 22
 
 [node name="TutorialBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
-custom_minimum_size = Vector2(74, 54)
+custom_minimum_size = Vector2(78, 54)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -534,8 +468,43 @@ theme_override_font_sizes/font_size = 11
 text = "Guide"
 horizontal_alignment = 1
 
+[node name="DockProfileBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
+custom_minimum_size = Vector2(78, 54)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_dock_item")
+
+[node name="VBox" type="VBoxContainer" parent="BottomDockWrap/BottomDock/DockHBox/DockProfileBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Icon" type="TextureRect" parent="BottomDockWrap/BottomDock/DockHBox/DockProfileBtn/VBox"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("10_ic_av")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="BottomDockWrap/BottomDock/DockHBox/DockProfileBtn/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
+theme_override_font_sizes/font_size = 11
+text = "Profile"
+horizontal_alignment = 1
+
 [node name="DockSupportBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
-custom_minimum_size = Vector2(74, 54)
+custom_minimum_size = Vector2(78, 54)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -570,7 +539,7 @@ text = "Support"
 horizontal_alignment = 1
 
 [node name="SettingsBtn" type="Button" parent="BottomDockWrap/BottomDock/DockHBox"]
-custom_minimum_size = Vector2(74, 54)
+custom_minimum_size = Vector2(78, 54)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -661,8 +630,7 @@ layout_mode = 1
 [connection signal="pressed" from="CenterContainer/VBox/MenuButtons/FeaturedCards/LevelSelectBtn" to="." method="_on_level_select_pressed"]
 [connection signal="pressed" from="CenterContainer/VBox/MenuButtons/FeaturedCards/DailyBtn" to="." method="_on_daily_pressed"]
 [connection signal="pressed" from="CenterContainer/VBox/MenuButtons/FeaturedCards/ThemesBtn" to="." method="_on_themes_pressed"]
-[connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/DockLevelsBtn" to="." method="_on_level_select_pressed"]
-[connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/DockDailyBtn" to="." method="_on_daily_pressed"]
 [connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/TutorialBtn" to="." method="_on_tutorial_pressed"]
+[connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/DockProfileBtn" to="." method="_on_profile_pressed"]
 [connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/DockSupportBtn" to="." method="_on_support_pressed"]
 [connection signal="pressed" from="BottomDockWrap/BottomDock/DockHBox/SettingsBtn" to="." method="_on_settings_pressed"]

@@ -146,6 +146,8 @@ func _ready() -> void:
 			bv.blocked_tile_tapped.connect(_on_blocked_tile_tapped)
 		if bv.has_signal("user_zoom_changed") and not bv.user_zoom_changed.is_connected(_on_user_zoom_changed):
 			bv.user_zoom_changed.connect(_on_user_zoom_changed)
+		if bv.has_signal("board_scale_changed") and not bv.board_scale_changed.is_connected(_on_board_scale_changed):
+			bv.board_scale_changed.connect(_on_board_scale_changed)
 	
 	_apply_imperial_styling()
 	_apply_active_theme()
@@ -215,6 +217,12 @@ func _apply_responsive_layout() -> void:
 	if top_bar:
 		top_bar.offset_top = top_pad
 		top_bar.offset_bottom = top_pad + 54.0
+		var tb_hbox = top_bar.get_node_or_null("HBox") as HBoxContainer
+		if tb_hbox:
+			tb_hbox.add_theme_constant_override("separation", 8 if compact_w else 18)
+	if pause_btn:
+		pause_btn.custom_minimum_size = Vector2(76 if compact_w else 96, 36)
+		pause_btn.add_theme_font_size_override("font_size", 13 if compact_w else 14)
 	if board_container:
 		board_container.offset_top = top_pad + 56.0
 	if toast_panel:
@@ -226,11 +234,14 @@ func _apply_responsive_layout() -> void:
 	if moves_label:
 		moves_label.visible = not compact_w
 	if level_label:
-		level_label.add_theme_font_size_override("font_size", 15 if compact_w else 20)
+		level_label.clip_text = true
+		level_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		level_label.add_theme_font_size_override("font_size", 14 if compact_w else 19)
 	if pairs_label:
-		pairs_label.add_theme_font_size_override("font_size", 14 if compact_w else 18)
+		pairs_label.add_theme_font_size_override("font_size", 13 if compact_w else 16)
+		_refresh_pairs_label()
 	if timer_label:
-		timer_label.add_theme_font_size_override("font_size", 14 if compact_w else 18)
+		timer_label.add_theme_font_size_override("font_size", 13 if compact_w else 16)
 	if bottom_hbox:
 		bottom_hbox.add_theme_constant_override("separation", 12 if compact_w else 44)
 	_adjust_layout_for_banner(_banner_height_px)
@@ -440,9 +451,9 @@ func start_level(level_id: int) -> void:
 	var l_lbl = level_label if level_label != null else get_node_or_null("TopBar/HBox/LevelTitle") as Label
 	if l_lbl:
 		if is_daily:
-			l_lbl.text = "📅 Daily: %s" % layout_name
+			l_lbl.text = "Daily: %s" % layout_name
 		elif BoardLayout.is_extra_hard_level(level_id):
-			l_lbl.text = "🔥 Lv.%d: %s" % [level_id, layout_name]
+			l_lbl.text = "EX Lv.%d: %s" % [level_id, layout_name]
 		else:
 			var prefix = lm.format_text("LEVEL_LABEL", [level_id]) if lm else "Level %d" % level_id
 			l_lbl.text = "%s: %s" % [prefix, layout_name]
@@ -557,15 +568,22 @@ func _on_language_changed_signal(_new_code: String) -> void:
 		var prefix = lm.format_text("LEVEL_LABEL", [current_level_id]) if lm else "Level %d" % current_level_id
 		l_lbl.text = "%s: %s" % [prefix, layout_name]
 
-func _on_pairs_changed(remaining: int) -> void:
-	remaining_pairs = remaining
+func _refresh_pairs_label() -> void:
 	var lm = _lm()
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	var vp_w = rlm.get_effective_viewport_size(self).x if (rlm and rlm.has_method("get_effective_viewport_size")) else 1280.0
 	var p_lbl = pairs_label if pairs_label != null else get_node_or_null("TopBar/HBox/PairsLabel") as Label
 	if p_lbl:
-		if lm:
-			p_lbl.text = lm.format_text("HUD_PAIRS_LEFT", [remaining])
+		if vp_w < 600.0:
+			p_lbl.text = "%d Pairs" % remaining_pairs
+		elif lm:
+			p_lbl.text = lm.format_text("HUD_PAIRS_LEFT", [remaining_pairs])
 		else:
-			p_lbl.text = "%d Pairs Left" % remaining
+			p_lbl.text = "%d Pairs Left" % remaining_pairs
+
+func _on_pairs_changed(remaining: int) -> void:
+	remaining_pairs = remaining
+	_refresh_pairs_label()
 
 func _on_move_made(moves: int) -> void:
 	moves_count = moves
@@ -596,16 +614,40 @@ func _on_blocked_tile_tapped(reason: String) -> void:
 		_last_blocked_toast_msec = now
 		show_toast("🔒 " + reason, 2.2)
 
+func _update_zoom_toggle_btn(base_fit: float, zoom_val: float) -> void:
+	if not reset_zoom_btn:
+		return
+	if not is_game_active:
+		reset_zoom_btn.visible = false
+		return
+	if zoom_val > 1.05:
+		reset_zoom_btn.text = "1× Fit"
+		reset_zoom_btn.visible = true
+	elif base_fit < 0.68:
+		reset_zoom_btn.text = "Zoom In +"
+		reset_zoom_btn.visible = true
+	else:
+		reset_zoom_btn.visible = false
+
 func _on_user_zoom_changed(zoom_val: float) -> void:
-	if reset_zoom_btn:
-		reset_zoom_btn.visible = (zoom_val > 1.05) and is_game_active
+	var bv = _get_board_view()
+	var bf = bv.last_base_fit_scale if bv else 1.0
+	_update_zoom_toggle_btn(bf, zoom_val)
+
+func _on_board_scale_changed(base_fit: float, zoom_val: float) -> void:
+	_update_zoom_toggle_btn(base_fit, zoom_val)
 
 func _on_reset_zoom_pressed() -> void:
 	var am = _am()
 	if am: am.play_sfx("button_click")
 	var bv = _get_board_view()
-	if bv and bv.has_method("reset_user_zoom"):
+	if not bv:
+		return
+	if bv.user_zoom > 1.05:
 		bv.reset_user_zoom()
+	else:
+		bv.set_user_zoom(1.65, true)
+		show_toast("Drag with 1 finger to pan • Tap '1× Fit' anytime", 2.6)
 
 func _on_combo_changed(combo_val: int, _max_combo: int) -> void:
 	if not combo_label:
