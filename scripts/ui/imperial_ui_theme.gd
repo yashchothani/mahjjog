@@ -82,6 +82,31 @@ static func get_ui_font(weight: String = "semibold") -> Font:
 		"medium": return get_font(FONT_UI_MEDIUM)
 		_: return get_font(FONT_UI_SEMIBOLD)
 
+static func _make_checkbox_icon(checked: bool) -> ImageTexture:
+	var sz := 20
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var fill_col := Color(0.14, 0.50, 0.32, 1.0) if checked else Color(0.07, 0.18, 0.13, 0.96)
+	var border_col := COL_GOLD_BRIGHT if checked else COL_GOLD_ANTIQUE
+	for y in range(1, sz - 1):
+		for x in range(1, sz - 1):
+			var corner := (x == 1 or x == sz - 2) and (y == 1 or y == sz - 2)
+			if corner:
+				continue
+			var is_border := (x <= 2 or x >= sz - 3 or y <= 2 or y >= sz - 3)
+			img.set_pixel(x, y, border_col if is_border else fill_col)
+	if checked:
+		var tick_col := Color(1.0, 0.97, 0.86, 1.0)
+		var pts := [
+			Vector2i(5, 10), Vector2i(6, 11), Vector2i(7, 12), Vector2i(8, 13),
+			Vector2i(9, 12), Vector2i(10, 11), Vector2i(11, 10), Vector2i(12, 9), Vector2i(13, 8), Vector2i(14, 7)
+		]
+		for p in pts:
+			for dy in [0, 1]:
+				for dx in [0, 1]:
+					img.set_pixel(clampi(p.x + dx, 0, sz - 1), clampi(p.y + dy, 0, sz - 1), tick_col)
+	return ImageTexture.create_from_image(img)
+
 static func build_imperial_theme() -> Theme:
 	if _theme_cache != null:
 		return _theme_cache
@@ -97,6 +122,11 @@ static func build_imperial_theme() -> Theme:
 	t.set_color("font_disabled_color", "Button", Color(0.65, 0.70, 0.66, 0.55))
 	t.set_color("font_color", "CheckBox", COL_IVORY_TEXT)
 	t.set_color("font_hover_color", "CheckBox", COL_CHAMPAGNE_TEXT)
+	t.set_color("font_pressed_color", "CheckBox", COL_CHAMPAGNE_TEXT)
+	t.set_icon("checked", "CheckBox", _make_checkbox_icon(true))
+	t.set_icon("unchecked", "CheckBox", _make_checkbox_icon(false))
+	t.set_icon("checked_disabled", "CheckBox", _make_checkbox_icon(true))
+	t.set_icon("unchecked_disabled", "CheckBox", _make_checkbox_icon(false))
 	t.set_color("default_color", "RichTextLabel", COL_IVORY_TEXT)
 
 	# Default ProgressBar Imperial Gold fill

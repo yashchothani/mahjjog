@@ -135,14 +135,16 @@ func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> 
 
 func _apply_responsive_bounds() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
-	if not rlm or not rlm.has_method("get_modal_size"):
-		return
-	var sz = rlm.get_modal_size(Vector2(860.0, 560.0), self)
-	custom_minimum_size = Vector2(minf(sz.x, 860.0), minf(sz.y, 560.0))
+	var sz = rlm.get_modal_size(Vector2(820.0, 520.0), self) if (rlm and rlm.has_method("get_modal_size")) else Vector2(760.0, 420.0)
+	custom_minimum_size = Vector2(minf(sz.x, 300.0), minf(sz.y, 240.0))
 	offset_left = -sz.x * 0.5
 	offset_right = sz.x * 0.5
 	offset_top = -sz.y * 0.5
 	offset_bottom = sz.y * 0.5
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
+		_apply_responsive_bounds()
 
 func _connect_tab_buttons() -> void:
 	var tab_buttons = [tab_rules_btn, tab_char_btn, tab_bamboo_btn, tab_dots_btn, tab_winds_btn, tab_dragons_btn, tab_special_btn]

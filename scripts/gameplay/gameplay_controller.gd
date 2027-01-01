@@ -37,11 +37,11 @@ const MatchVFX = preload("res://scripts/vfx/match_vfx.gd")
 @onready var feedback_modal: PanelContainer = get_node_or_null("Modals/FeedbackModal") as PanelContainer
 
 # Victory dialog labels
-@onready var victory_time_label: Label = $Modals/VictoryModal/VBox/StatsBox/TimeVal
-@onready var victory_moves_label: Label = $Modals/VictoryModal/VBox/StatsBox/MovesVal
-@onready var star_label: Label = $Modals/VictoryModal/VBox/StarLabel
-@onready var loyalty_reward_label: Label = get_node_or_null("Modals/VictoryModal/VBox/LoyaltyRewardLabel") as Label
-@onready var pulse_card: PanelContainer = get_node_or_null("Modals/VictoryModal/VBox/PulseCard") as PanelContainer
+@onready var victory_time_label: Label = $Modals/VictoryModal/RootVBox/Scroll/VBox/StatsBox/TimeVal
+@onready var victory_moves_label: Label = $Modals/VictoryModal/RootVBox/Scroll/VBox/StatsBox/MovesVal
+@onready var star_label: Label = $Modals/VictoryModal/RootVBox/Scroll/VBox/StarLabel
+@onready var loyalty_reward_label: Label = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/LoyaltyRewardLabel") as Label
+@onready var pulse_card: PanelContainer = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/PulseCard") as PanelContainer
 
 var elapsed_time: float = 0.0
 var is_game_active: bool = false
@@ -207,6 +207,28 @@ func _exit_tree() -> void:
 func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
 	_apply_responsive_layout()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		var t_modal = _get_modal("Modals/TutorialModal")
+		if t_modal and t_modal.visible:
+			_hide_modal(t_modal)
+			return
+		var f_modal = _get_modal("Modals/FeedbackModal")
+		if f_modal and f_modal.visible:
+			_hide_modal(f_modal)
+			return
+		var p_modal = _get_modal("Modals/PauseModal")
+		if p_modal and p_modal.visible:
+			_on_resume_pressed()
+			return
+		var v_modal = _get_modal("Modals/VictoryModal")
+		var n_modal = _get_modal("Modals/NoMovesModal")
+		if (v_modal and v_modal.visible) or (n_modal and n_modal.visible):
+			_on_menu_pressed()
+			return
+		if is_game_active:
+			_on_pause_pressed()
+
 func _apply_responsive_layout() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
@@ -306,12 +328,14 @@ func _apply_imperial_styling() -> void:
 		var m = _get_modal(modal_path)
 		if m:
 			m.add_theme_stylebox_override("panel", ImperialUITheme.make_modal_panel_style())
-			var mt = m.get_node_or_null("VBox/Title") as Label
+			var mt = m.get_node_or_null("RootVBox/Title") as Label
+			if mt == null:
+				mt = m.get_node_or_null("Scroll/VBox/Title") as Label
 			if mt:
 				ImperialUITheme.apply_display_font(mt, 24, true)
 				mt.add_theme_color_override("font_color", ImperialUITheme.COL_CHAMPAGNE_TEXT)
 
-	var next_btn = get_node_or_null("Modals/VictoryModal/VBox/NextLevelBtn") as Button
+	var next_btn = get_node_or_null("Modals/VictoryModal/RootVBox/NextLevelBtn") as Button
 	if next_btn:
 		ImperialUITheme.style_button(next_btn, "hero")
 		var n_sheen = ImperialUITheme.make_gold_sheen_material(reduced)
@@ -320,18 +344,18 @@ func _apply_imperial_styling() -> void:
 		ImperialUITheme.attach_button_juice(next_btn, true)
 
 	for btn_path in [
-		"Modals/PauseModal/VBox/ResumeBtn",
-		"Modals/PauseModal/VBox/RestartLevelBtn",
-		"Modals/PauseModal/VBox/GuideBtn",
-		"Modals/PauseModal/VBox/AskBtn",
-		"Modals/PauseModal/VBox/MenuBtn",
-		"Modals/VictoryModal/VBox/ShareBtn",
-		"Modals/VictoryModal/VBox/ReplayBtn",
-		"Modals/VictoryModal/VBox/VicMenuBtn",
-		"Modals/NoMovesModal/VBox/ShuffleModalBtn",
-		"Modals/NoMovesModal/VBox/UndoModalBtn",
-		"Modals/NoMovesModal/VBox/RestartModalBtn",
-		"Modals/NoMovesModal/VBox/MenuModalBtn"
+		"Modals/PauseModal/Scroll/VBox/ResumeBtn",
+		"Modals/PauseModal/Scroll/VBox/RestartLevelBtn",
+		"Modals/PauseModal/Scroll/VBox/GuideBtn",
+		"Modals/PauseModal/Scroll/VBox/AskBtn",
+		"Modals/PauseModal/Scroll/VBox/MenuBtn",
+		"Modals/VictoryModal/RootVBox/Scroll/VBox/ShareBtn",
+		"Modals/VictoryModal/RootVBox/Scroll/VBox/ReplayBtn",
+		"Modals/VictoryModal/RootVBox/Scroll/VBox/VicMenuBtn",
+		"Modals/NoMovesModal/Scroll/VBox/ShuffleModalBtn",
+		"Modals/NoMovesModal/Scroll/VBox/UndoModalBtn",
+		"Modals/NoMovesModal/Scroll/VBox/RestartModalBtn",
+		"Modals/NoMovesModal/Scroll/VBox/MenuModalBtn"
 	]:
 		var b = get_node_or_null(btn_path) as Button
 		if b:
@@ -489,7 +513,7 @@ func _update_tool_button_labels() -> void:
 		else:
 			h_btn.text = "+3 Hints"
 			
-	var sh_btn = get_node_or_null("Modals/NoMovesModal/VBox/ShuffleModalBtn") as Button
+	var sh_btn = get_node_or_null("Modals/NoMovesModal/Scroll/VBox/ShuffleModalBtn") as Button
 	if sh_btn:
 		var base_shuf = lm.get_text("BTN_SHUFFLE_BOARD", "🔀 Shuffle Board") if lm else "🔀 Shuffle Board"
 		if shuffles_left > 0:
@@ -515,38 +539,38 @@ func _update_localized_strings() -> void:
 		auto_finish_btn.text = lm.get_text("BTN_AUTO_FINISH", "✨ Auto-Finish Board")
 	
 	# Pause Modal
-	var pt = get_node_or_null("Modals/PauseModal/VBox/Title") as Label
+	var pt = get_node_or_null("Modals/PauseModal/Scroll/VBox/Title") as Label
 	if pt: pt.text = lm.get_text("PAUSE_TITLE", "Game Paused")
-	var res_btn = get_node_or_null("Modals/PauseModal/VBox/ResumeBtn") as Button
+	var res_btn = get_node_or_null("Modals/PauseModal/Scroll/VBox/ResumeBtn") as Button
 	if res_btn: res_btn.text = lm.get_text("BTN_RESUME", "▶ Resume")
-	var rst_btn = get_node_or_null("Modals/PauseModal/VBox/RestartLevelBtn") as Button
+	var rst_btn = get_node_or_null("Modals/PauseModal/Scroll/VBox/RestartLevelBtn") as Button
 	if rst_btn: rst_btn.text = lm.get_text("BTN_RESTART_LEVEL", "🔄 Restart Level")
-	var guide_btn = get_node_or_null("Modals/PauseModal/VBox/GuideBtn") as Button
+	var guide_btn = get_node_or_null("Modals/PauseModal/Scroll/VBox/GuideBtn") as Button
 	if guide_btn: guide_btn.text = lm.get_text("BTN_HOW_TO_PLAY", "📖 Tile Guide & Rules")
-	var p_menu_btn = get_node_or_null("Modals/PauseModal/VBox/MenuBtn") as Button
+	var p_menu_btn = get_node_or_null("Modals/PauseModal/Scroll/VBox/MenuBtn") as Button
 	if p_menu_btn: p_menu_btn.text = lm.get_text("BTN_RETURN_MENU", "🏠 Return to Menu")
 	
 	# Victory Modal
-	var vt = get_node_or_null("Modals/VictoryModal/VBox/Title") as Label
-	if vt: vt.text = lm.get_text("VICTORY_TITLE", "🌸 Garden Cleared! 🌸")
-	var nxt_btn = get_node_or_null("Modals/VictoryModal/VBox/NextLevelBtn") as Button
+	var vt = get_node_or_null("Modals/VictoryModal/RootVBox/Title") as Label
+	if vt: vt.text = lm.get_text("VICTORY_TITLE", "Garden Cleared!")
+	var nxt_btn = get_node_or_null("Modals/VictoryModal/RootVBox/NextLevelBtn") as Button
 	if nxt_btn: nxt_btn.text = lm.get_text("BTN_NEXT_LEVEL", "Next Level ▶")
-	var share_btn = get_node_or_null("Modals/VictoryModal/VBox/ShareBtn") as Button
-	if share_btn: share_btn.text = lm.get_text("BTN_SHARE_RESULT", "📤 Share Result")
-	var v_menu_btn = get_node_or_null("Modals/VictoryModal/VBox/VicMenuBtn") as Button
-	if v_menu_btn: v_menu_btn.text = lm.get_text("BTN_RETURN_MENU", "🏠 Return to Menu")
+	var share_btn = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/ShareBtn") as Button
+	if share_btn: share_btn.text = lm.get_text("BTN_SHARE_RESULT", "Share Result")
+	var v_menu_btn = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/VicMenuBtn") as Button
+	if v_menu_btn: v_menu_btn.text = lm.get_text("BTN_RETURN_MENU", "Return to Menu")
 	
 	# No Moves Modal
-	var nmt = get_node_or_null("Modals/NoMovesModal/VBox/Title") as Label
+	var nmt = get_node_or_null("Modals/NoMovesModal/Scroll/VBox/Title") as Label
 	if nmt: nmt.text = lm.get_text("NO_MOVES_TITLE", "No Moves Remaining")
-	var nmd = get_node_or_null("Modals/NoMovesModal/VBox/Desc") as Label
+	var nmd = get_node_or_null("Modals/NoMovesModal/Scroll/VBox/Desc") as Label
 	if nmd: nmd.text = lm.get_text("NO_MOVES_DESC")
-	var umb = get_node_or_null("Modals/NoMovesModal/VBox/UndoModalBtn") as Button
+	var umb = get_node_or_null("Modals/NoMovesModal/Scroll/VBox/UndoModalBtn") as Button
 	if umb: umb.text = lm.get_text("BTN_UNDO_MOVE", "↶ Undo Last Move")
-	var rst_mb = get_node_or_null("Modals/NoMovesModal/VBox/RestartModalBtn") as Button
-	if rst_mb: rst_mb.text = lm.get_text("BTN_RESTART_LEVEL", "🔄 Restart Level")
-	var mnu_mb = get_node_or_null("Modals/NoMovesModal/VBox/MenuModalBtn") as Button
-	if mnu_mb: mnu_mb.text = lm.get_text("BTN_RETURN_MENU", "🏠 Return to Menu")
+	var rst_mb = get_node_or_null("Modals/NoMovesModal/Scroll/VBox/RestartModalBtn") as Button
+	if rst_mb: rst_mb.text = lm.get_text("BTN_RESTART_LEVEL", "Restart Level")
+	var mnu_mb = get_node_or_null("Modals/NoMovesModal/Scroll/VBox/MenuModalBtn") as Button
+	if mnu_mb: mnu_mb.text = lm.get_text("BTN_RETURN_MENU", "Return to Menu")
 	
 	# Counters
 	var p_lbl = pairs_label if pairs_label != null else get_node_or_null("TopBar/HBox/PairsLabel") as Label
@@ -679,9 +703,9 @@ func _on_board_cleared() -> void:
 	var minutes = int(elapsed_time) / 60
 	var seconds = int(elapsed_time) % 60
 	_last_victory_time_str = "%02d:%02d" % [minutes, seconds]
-	var vt_lbl = victory_time_label if victory_time_label != null else get_node_or_null("Modals/VictoryModal/VBox/StatsBox/TimeVal") as Label
+	var vt_lbl = victory_time_label if victory_time_label != null else get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/StatsBox/TimeVal") as Label
 	if vt_lbl: vt_lbl.text = _last_victory_time_str
-	var vm_lbl = victory_moves_label if victory_moves_label != null else get_node_or_null("Modals/VictoryModal/VBox/StatsBox/MovesVal") as Label
+	var vm_lbl = victory_moves_label if victory_moves_label != null else get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/StatsBox/MovesVal") as Label
 	if vm_lbl: vm_lbl.text = str(moves_count)
 	
 	var sm = _sm()
@@ -692,7 +716,7 @@ func _on_board_cleared() -> void:
 			stars = 2
 		if elapsed_time > 600:
 			stars = 1
-	var s_lbl = star_label if star_label != null else get_node_or_null("Modals/VictoryModal/VBox/StarLabel") as Label
+	var s_lbl = star_label if star_label != null else get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/StarLabel") as Label
 	if s_lbl: s_lbl.text = "★".repeat(stars) + "☆".repeat(3 - stars)
 	
 	var lm = _lm()
@@ -727,9 +751,9 @@ func _on_board_cleared() -> void:
 		ads.record_level_cleared_for_ads()
 		
 	# Populate Percentile Ranking & Social Comparison
-	var p_title_lbl = get_node_or_null("Modals/VictoryModal/VBox/PercentileCard/PVBox/PercentileTitle") as Label
-	var p_score_lbl = get_node_or_null("Modals/VictoryModal/VBox/PercentileCard/PVBox/PercentileScore") as Label
-	var p_desc_lbl = get_node_or_null("Modals/VictoryModal/VBox/PercentileCard/PVBox/PercentileDesc") as Label
+	var p_title_lbl = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/PercentileCard/PVBox/PercentileTitle") as Label
+	var p_score_lbl = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/PercentileCard/PVBox/PercentileScore") as Label
+	var p_desc_lbl = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/PercentileCard/PVBox/PercentileDesc") as Label
 	
 	var p_data = sm.calculate_percentile(elapsed_time, moves_count, stars) if sm else {
 		"percentile": 94.6,
@@ -748,8 +772,8 @@ func _on_board_cleared() -> void:
 		p_desc_lbl.text = p_data["desc"]
 		
 	# Populate Milestone Level Chest
-	var chest_lbl = get_node_or_null("Modals/VictoryModal/VBox/ChestBox/ChestLabel") as Label
-	var chest_bar = get_node_or_null("Modals/VictoryModal/VBox/ChestBox/ChestProgressBar") as ProgressBar
+	var chest_lbl = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/ChestBox/ChestLabel") as Label
+	var chest_bar = get_node_or_null("Modals/VictoryModal/RootVBox/Scroll/VBox/ChestBox/ChestProgressBar") as ProgressBar
 	var c_data = sm.get_chest_milestone_info(lvl_id) if sm else {
 		"current": 1,
 		"goal": 5,
@@ -772,7 +796,7 @@ func _on_board_cleared() -> void:
 			var chest_fmt = lm.get_text("VIC_CHEST_UNLOCK") if lm else "Milestone Chest: Level %d (%d/%d)"
 			chest_lbl.text = "🎁 " + (chest_fmt % [c_data["milestone_level"], c_data["current"], c_data["goal"]])
 		
-	var nxt_btn = get_node_or_null("Modals/VictoryModal/VBox/NextLevelBtn") as Button
+	var nxt_btn = get_node_or_null("Modals/VictoryModal/RootVBox/NextLevelBtn") as Button
 	if nxt_btn:
 		if lvl_id >= BoardLayout.MAX_CAMPAIGN_LEVEL:
 			nxt_btn.text = "♾️ Endless Level %d ▶" % (lvl_id + 1)
@@ -875,6 +899,7 @@ func _show_modal(modal: Control) -> void:
 	var backdrop = get_node_or_null("Modals/ModalBackdrop") as Control
 	if backdrop:
 		backdrop.show()
+	_apply_responsive_layout()
 	if modal:
 		modal.show()
 	var bv = _get_board_view()
@@ -919,8 +944,16 @@ func _on_hint_pressed() -> void:
 	var am = _am()
 	if am:
 		am.play_sfx("button_click")
+	var bv = _get_board_view()
+	# Never waste a hint if a matching pair is already highlighted on the board!
+	if bv and bv.has_method("has_active_hint") and bv.has_active_hint():
+		if bv.has_method("pulse_active_hint"):
+			bv.pulse_active_hint()
+		if am:
+			am.play_sfx("hint")
+		show_toast("Matching pair is already highlighted in green!", 2.2)
+		return
 	var sm = _sm()
-	var lm = _lm()
 	var hints_left = int(sm.progress.get("hints_remaining", 5)) if sm else 5
 	if hints_left <= 0:
 		var ads = _ads()
@@ -934,9 +967,9 @@ func _on_hint_pressed() -> void:
 					_apply_hint_on_board(),
 				func(reason: String):
 					if reason == "offline":
-						show_toast(lm.get_text("AD_OFFLINE_HINTS", "🌐 Connect to the internet to watch a short video for +3 Hints") if lm else "🌐 Connect to the internet to earn +3 Hints")
+						show_toast("Connect to the internet to watch a short video for +3 Hints")
 					else:
-						show_toast(lm.get_text("AD_LOADING_MSG", "⏳ Video ad is loading — please try again in a moment.") if lm else "⏳ Video ad is loading — try again in a moment.")
+						show_toast("Video ad is still loading — please try again in a moment.")
 			)
 			return
 			
@@ -968,9 +1001,9 @@ func _on_shuffle_pressed() -> void:
 					_execute_board_shuffle(),
 				func(reason: String):
 					if reason == "offline":
-						show_toast(lm.get_text("AD_OFFLINE_SHUFFLE", "🌐 Connect to internet to watch a short video for a Shuffle!") if lm else "🌐 Connect to internet for a free Shuffle!")
+						show_toast("Connect to the internet to watch a short video for a Shuffle!")
 					else:
-						show_toast(lm.get_text("AD_LOADING_MSG", "⏳ Video ad is loading — please try again in a moment.") if lm else "⏳ Video ad is loading — try again in a moment.")
+						show_toast("Video ad is still loading — please try again in a moment.")
 			)
 			return
 	else:

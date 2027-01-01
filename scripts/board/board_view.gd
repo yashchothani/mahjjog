@@ -590,6 +590,30 @@ func find_hint_pair() -> Array[TileView]:
 				return [t1, t2]
 	return []
 
+func has_active_hint() -> bool:
+	var hinted_count := 0
+	for tile in active_tiles.values():
+		if is_instance_valid(tile) and tile.is_hinted:
+			hinted_count += 1
+			if hinted_count >= 2:
+				return true
+	return false
+
+func pulse_active_hint() -> void:
+	if not is_inside_tree():
+		return
+	var sm = _get_save_manager()
+	var reduced_motion = bool(sm.get_setting("reduced_motion", false)) if sm else false
+	for tile in active_tiles.values():
+		if is_instance_valid(tile) and tile.is_hinted:
+			tile.update_state()
+			if not reduced_motion:
+				var base = Vector2(tile.base_scale, tile.base_scale)
+				var tw = create_tween()
+				tw.tween_property(tile, "scale", base * 1.12, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(tile, "scale", base, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				_zoom_tweens.append(tw)
+
 func request_hint() -> bool:
 	_clear_hints()
 	var pair = find_hint_pair()

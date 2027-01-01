@@ -128,26 +128,36 @@ text = "Day Streak & Daily Calendar"
 
 [node name="CloseBtn" type="Button" parent="VBox/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(28, 28)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_close_btn")
-text = "✖"
+text = "✕"
 
-[node name="TopStatsRow" type="HBoxContainer" parent="VBox"]
+[node name="BodyScroll" type="ScrollContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyVBox" type="VBoxContainer" parent="VBox/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TopStatsRow" type="HBoxContainer" parent="VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 16
 
-[node name="ShieldPanel" type="Panel" parent="VBox/TopStatsRow"]
-custom_minimum_size = Vector2(56, 60)
+[node name="ShieldPanel" type="Panel" parent="VBox/BodyScroll/BodyVBox/TopStatsRow"]
+custom_minimum_size = Vector2(54, 56)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_shield_badge")
 
-[node name="StreakNumLabel" type="Label" parent="VBox/TopStatsRow/ShieldPanel"]
+[node name="StreakNumLabel" type="Label" parent="VBox/BodyScroll/BodyVBox/TopStatsRow/ShieldPanel"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -158,32 +168,32 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StreakTextVBox" type="VBoxContainer" parent="VBox/TopStatsRow"]
+[node name="StreakTextVBox" type="VBoxContainer" parent="VBox/BodyScroll/BodyVBox/TopStatsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 2
 
-[node name="SubtitleLabel" type="Label" parent="VBox/TopStatsRow/StreakTextVBox"]
+[node name="SubtitleLabel" type="Label" parent="VBox/BodyScroll/BodyVBox/TopStatsRow/StreakTextVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.92, 0.82, 0.95)
 theme_override_font_sizes/font_size = 14
 text = "Tranquil focus, great job!"
 
-[node name="RewardDescLabel" type="Label" parent="VBox/TopStatsRow/StreakTextVBox"]
+[node name="RewardDescLabel" type="Label" parent="VBox/BodyScroll/BodyVBox/TopStatsRow/StreakTextVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3, 0.95, 0.55, 1)
 theme_override_font_sizes/font_size = 12
 text = "Daily Reward: +2 Bonus Hints!"
 
-[node name="ClaimBtn" type="Button" parent="VBox/TopStatsRow"]
+[node name="ClaimBtn" type="Button" parent="VBox/BodyScroll/BodyVBox/TopStatsRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
@@ -194,43 +204,43 @@ theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_claim_btn")
 text = "Claim Reward"
 
-[node name="TrackCard" type="PanelContainer" parent="VBox"]
+[node name="TrackCard" type="PanelContainer" parent="VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_track_card")
 
-[node name="TrackContainer" type="HBoxContainer" parent="VBox/TrackCard"]
+[node name="TrackContainer" type="HBoxContainer" parent="VBox/BodyScroll/BodyVBox/TrackCard"]
 unique_name_in_owner = true
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 6
 
-[node name="CalendarCard" type="PanelContainer" parent="VBox"]
+[node name="CalendarCard" type="PanelContainer" parent="VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_track_card")
 
-[node name="CalVBox" type="VBoxContainer" parent="VBox/CalendarCard"]
+[node name="CalVBox" type="VBoxContainer" parent="VBox/BodyScroll/BodyVBox/CalendarCard"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="CalHeader" type="HBoxContainer" parent="VBox/CalendarCard/CalVBox"]
+[node name="CalHeader" type="HBoxContainer" parent="VBox/BodyScroll/BodyVBox/CalendarCard/CalVBox"]
 layout_mode = 2
 
-[node name="MonthTitleLabel" type="Label" parent="VBox/CalendarCard/CalVBox/CalHeader"]
+[node name="MonthTitleLabel" type="Label" parent="VBox/BodyScroll/BodyVBox/CalendarCard/CalVBox/CalHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.96, 0.88, 0.58, 1)
 theme_override_font_sizes/font_size = 14
-text = "📅 Monthly Trophy Calendar"
+text = "Monthly Trophy Calendar"
 
-[node name="TrophyBadgeLabel" type="Label" parent="VBox/CalendarCard/CalVBox/CalHeader"]
+[node name="TrophyBadgeLabel" type="Label" parent="VBox/BodyScroll/BodyVBox/CalendarCard/CalVBox/CalHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.35, 1)
 theme_override_font_sizes/font_size = 13
-text = "🌱 0/5 to Bronze"
+text = "0/5 to Bronze"
 
-[node name="TrophyProgressBar" type="ProgressBar" parent="VBox/CalendarCard/CalVBox"]
+[node name="TrophyProgressBar" type="ProgressBar" parent="VBox/BodyScroll/BodyVBox/CalendarCard/CalVBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
@@ -238,7 +248,7 @@ max_value = 5.0
 value = 0.0
 show_percentage = false
 
-[node name="MonthlyCalendarGrid" type="GridContainer" parent="VBox/CalendarCard/CalVBox"]
+[node name="MonthlyCalendarGrid" type="GridContainer" parent="VBox/BodyScroll/BodyVBox/CalendarCard/CalVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4

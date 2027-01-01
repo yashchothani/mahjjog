@@ -588,7 +588,7 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.88, 0.84, 0.72, 0.62)
 theme_override_font_sizes/font_size = 11
-text = "v1.3.0 • EmberByte Studios"
+text = "v1.3.1 • EmberByte Studios"
 horizontal_alignment = 2
 
 [node name="Modals" type="Control" parent="."]

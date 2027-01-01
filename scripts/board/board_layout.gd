@@ -48,20 +48,27 @@ static func is_tile_free(pos: Vector3i, all_positions: Array[Vector3i]) -> bool:
 # LAYOUT DEFINITIONS
 # ========================================================
 
+static var _layout_cache: Dictionary = {}
+
 static func get_layout_by_id(id: int) -> BoardLayout:
+	if _layout_cache.has(id):
+		return _layout_cache[id]
+	var layout: BoardLayout
 	match id:
-		1: return create_mini_turtle()
-		2: return create_pyramid_small()
-		3: return create_diamond()
-		4: return create_cross()
-		5: return create_garden_gateway()
-		6: return create_twin_peaks()
-		7: return create_fortress()
-		8: return create_butterfly()
-		9: return create_pagoda()
-		10: return create_classic_turtle()
+		1: layout = create_mini_turtle()
+		2: layout = create_pyramid_small()
+		3: layout = create_diamond()
+		4: layout = create_cross()
+		5: layout = create_garden_gateway()
+		6: layout = create_twin_peaks()
+		7: layout = create_fortress()
+		8: layout = create_butterfly()
+		9: layout = create_pagoda()
+		10: layout = create_classic_turtle()
 		_:
-			return create_master_layout(id)
+			layout = create_master_layout(id)
+	_layout_cache[id] = layout
+	return layout
 
 static func create_mini_turtle():
 	# 36 tiles - Fast, elegant tutorial and quick play layout

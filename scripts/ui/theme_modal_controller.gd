@@ -42,6 +42,22 @@ func _ready() -> void:
 	if close_btn and not close_btn.pressed.is_connected(_on_close_pressed):
 		close_btn.pressed.connect(_on_close_pressed)
 	refresh_themes_ui()
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and not rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.connect(_on_layout_changed)
+
+func _exit_tree() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.disconnect(_on_layout_changed)
+
+func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
+	if visible:
+		refresh_themes_ui()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
+		refresh_themes_ui()
 
 func refresh_themes_ui() -> void:
 	var sm = _sm()

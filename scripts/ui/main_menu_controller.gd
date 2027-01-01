@@ -270,6 +270,11 @@ func _on_settings_changed() -> void:
 func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
 	_apply_responsive_layout()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if modal_backdrop and modal_backdrop.visible:
+			_close_all_modals()
+
 func _apply_responsive_layout() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
@@ -290,22 +295,25 @@ func _apply_responsive_layout() -> void:
 	var win_height := float(DisplayServer.window_get_size().y)
 	if _banner_height_px > 0 and win_height > 0.0:
 		banner_logical = clampf(float(_banner_height_px) * (vp_size.y / win_height), 0.0, 96.0)
-	var bot_reserve := maxf(bot_pad, banner_logical) + (10.0 if compact_h else 14.0)
+	var bot_reserve := maxf(bot_pad, banner_logical) + (8.0 if compact_h else 14.0)
 
 	if bottom_dock_wrap:
 		bottom_dock_wrap.offset_bottom = -bot_reserve
-		bottom_dock_wrap.offset_top = (-60.0 if compact_h else -68.0) - bot_reserve
+		bottom_dock_wrap.offset_top = (-54.0 if compact_h else -68.0) - bot_reserve
 
 	if center_container:
-		center_container.offset_top = top_pad + (54.0 if compact_h else 62.0)
+		center_container.offset_top = top_pad + (52.0 if compact_h else 62.0)
 		center_container.offset_bottom = -(68.0 if compact_h else 86.0) - bot_reserve
 
 	if main_vbox:
-		main_vbox.add_theme_constant_override("separation", 8 if compact_h else 14)
+		main_vbox.add_theme_constant_override("separation", 5 if compact_h else 14)
+
+	if menu_buttons:
+		menu_buttons.add_theme_constant_override("separation", 7 if compact_h else 14)
 
 	if logo_crest:
 		if compact_h:
-			logo_crest.custom_minimum_size = Vector2(280, 158)
+			logo_crest.custom_minimum_size = Vector2(226, 126)
 		elif compact_w:
 			var cw = clampf(vp_size.x - 36.0, 280.0, 420.0)
 			logo_crest.custom_minimum_size = Vector2(cw, cw * 0.58)
@@ -313,16 +321,16 @@ func _apply_responsive_layout() -> void:
 			logo_crest.custom_minimum_size = Vector2(460, 256)
 
 	if continue_btn:
-		var cta_w = clampf(vp_size.x - 42.0, 280.0, 396.0) if compact_w else (310.0 if compact_h else 356.0)
-		var cta_h = 52.0 if compact_h else 62.0
+		var cta_w = clampf(vp_size.x - 42.0, 280.0, 396.0) if compact_w else (296.0 if compact_h else 356.0)
+		var cta_h = 44.0 if compact_h else 62.0
 		continue_btn.custom_minimum_size = Vector2(cta_w, cta_h)
-		ImperialUITheme.apply_display_font(continue_btn, 19 if compact_w else (18 if compact_h else 22), true)
+		ImperialUITheme.apply_display_font(continue_btn, 19 if compact_w else (16 if compact_h else 22), true)
 
 	if featured_cards:
 		featured_cards.add_theme_constant_override("separation", 10 if compact_w else 16)
-		var card_w = clampf((vp_size.x - 52.0) / 3.0, 102.0, 134.0) if compact_w else (126.0 if compact_h else 148.0)
-		var card_h = 84.0 if compact_h else (112.0 if compact_w else 118.0)
-		var ic_sz = 40.0 if compact_h else (52.0 if compact_w else 58.0)
+		var card_w = clampf((vp_size.x - 52.0) / 3.0, 102.0, 134.0) if compact_w else (122.0 if compact_h else 148.0)
+		var card_h = 72.0 if compact_h else (112.0 if compact_w else 118.0)
+		var ic_sz = 34.0 if compact_h else (52.0 if compact_w else 58.0)
 		for card in [level_select_btn, daily_btn, themes_btn]:
 			if card:
 				card.custom_minimum_size = Vector2(card_w, card_h)
@@ -336,7 +344,7 @@ func _apply_responsive_layout() -> void:
 	if dock_hbox:
 		dock_hbox.add_theme_constant_override("separation", 12 if compact_w else 22)
 		var dw = clampf((vp_size.x - 84.0) / 4.0, 68.0, 86.0) if compact_w else 80.0
-		var dh = 46.0 if compact_h else 54.0
+		var dh = 42.0 if compact_h else 54.0
 		for db in [tutorial_btn, dock_profile_btn, dock_support_btn, settings_btn]:
 			if db:
 				db.custom_minimum_size = Vector2(dw, dh)
@@ -434,7 +442,7 @@ func _update_ui_state() -> void:
 		_set_dock_label(settings_btn, "Settings")
 
 	if version_label:
-		version_label.text = "Zen Mahjong v1.3.0 • EmberByte Studios"
+		version_label.text = "Zen Mahjong v1.3.1 • EmberByte Studios"
 
 func _on_language_changed_signal(_new_code: String) -> void:
 	_update_ui_state()

@@ -68,18 +68,37 @@ func _ready() -> void:
 		claim_btn.pressed.connect(_on_claim_pressed)
 	if play_daily_btn and not play_daily_btn.pressed.is_connected(_on_play_daily_pressed):
 		play_daily_btn.pressed.connect(_on_play_daily_pressed)
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and not rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.connect(_on_layout_changed)
 	refresh_streak_ui()
 
-func refresh_streak_ui() -> void:
+func _exit_tree() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.disconnect(_on_layout_changed)
+
+func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
+	_apply_responsive_bounds()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
+		_apply_responsive_bounds()
+
+func _apply_responsive_bounds() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	if rlm and rlm.has_method("get_modal_size"):
 		var sz = rlm.get_modal_size(Vector2(500.0, 560.0), self)
+		custom_minimum_size = Vector2(minf(300.0, sz.x), minf(260.0, sz.y))
 		offset_left = -sz.x * 0.5
 		offset_right = sz.x * 0.5
 		offset_top = -sz.y * 0.5
 		offset_bottom = sz.y * 0.5
 		if monthly_calendar_grid:
 			monthly_calendar_grid.columns = 7 if sz.x < 440.0 else 11
+
+func refresh_streak_ui() -> void:
+	_apply_responsive_bounds()
 	var sm = _sm()
 	var lm = _lm()
 	var streak = sm.get_daily_streak() if sm else 1

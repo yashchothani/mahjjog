@@ -48,6 +48,15 @@ var _pending_reward_callback: Callable = Callable()
 var _pending_reward_type: String = "Hints"
 var _pending_reward_amount: int = 3
 
+# Gentle exponential backoff retry counters for native AdMob transient no-fill / startup delays
+const RETRY_DELAYS_SEC: Array[float] = [15.0, 30.0, 60.0]
+var _banner_retry_count: int = 0
+var _banner_retry_scheduled: bool = false
+var _interstitial_retry_count: int = 0
+var _interstitial_retry_scheduled: bool = false
+var _rewarded_retry_count: int = 0
+var _rewarded_retry_scheduled: bool = false
+
 func _ready() -> void:
 	_init_plugin()
 	var sm = get_node_or_null("/root/SaveManager")
@@ -188,6 +197,8 @@ func hide_banner() -> void:
 	banner_visibility_changed.emit(false, 0)
 
 func _on_native_banner_loaded() -> void:
+	_banner_retry_count = 0
+	_banner_retry_scheduled = false
 	_is_banner_loaded = true
 	if is_ads_removed() or not _banner_requested_visible:
 		if is_plugin_available and _plugin:
@@ -205,6 +216,21 @@ func _on_native_banner_failed(err_code: int) -> void:
 	_is_banner_visible = false
 	banner_visibility_changed.emit(false, 0)
 	banner_failed.emit(err_code)
+	_schedule_banner_retry()
+
+func _schedule_banner_retry() -> void:
+	if not is_plugin_available or is_ads_removed() or not is_inside_tree():
+		return
+	if _banner_retry_scheduled or _banner_retry_count >= RETRY_DELAYS_SEC.size():
+		return
+	var delay := RETRY_DELAYS_SEC[_banner_retry_count]
+	_banner_retry_count += 1
+	_banner_retry_scheduled = true
+	get_tree().create_timer(delay).timeout.connect(func():
+		_banner_retry_scheduled = false
+		if is_inside_tree() and not is_ads_removed() and not _is_banner_loaded and is_online():
+			load_banner(false)
+	)
 
 # ==============================================================================
 #                            INTERSTITIAL ADS
@@ -252,10 +278,27 @@ func record_level_cleared_for_ads() -> void:
 		show_interstitial()
 
 func _on_native_interstitial_loaded() -> void:
+	_interstitial_retry_count = 0
+	_interstitial_retry_scheduled = false
 	interstitial_loaded.emit()
 
 func _on_native_interstitial_failed(err_code: int) -> void:
 	interstitial_failed.emit(err_code)
+	_schedule_interstitial_retry()
+
+func _schedule_interstitial_retry() -> void:
+	if not is_plugin_available or is_ads_removed() or not is_inside_tree():
+		return
+	if _interstitial_retry_scheduled or _interstitial_retry_count >= RETRY_DELAYS_SEC.size():
+		return
+	var delay := RETRY_DELAYS_SEC[_interstitial_retry_count]
+	_interstitial_retry_count += 1
+	_interstitial_retry_scheduled = true
+	get_tree().create_timer(delay).timeout.connect(func():
+		_interstitial_retry_scheduled = false
+		if is_inside_tree() and not is_ads_removed() and is_online():
+			load_interstitial()
+	)
 
 func _on_native_interstitial_dismissed() -> void:
 	interstitial_closed.emit()
@@ -316,10 +359,27 @@ func show_rewarded_ad(reward_type: String, amount: int, reward_callback: Callabl
 		_on_native_rewarded_dismissed()
 
 func _on_native_rewarded_loaded() -> void:
+	_rewarded_retry_count = 0
+	_rewarded_retry_scheduled = false
 	rewarded_loaded.emit()
 
 func _on_native_rewarded_failed(err_code: int) -> void:
 	rewarded_failed.emit(err_code)
+	_schedule_rewarded_retry()
+
+func _schedule_rewarded_retry() -> void:
+	if not is_plugin_available or not is_inside_tree():
+		return
+	if _rewarded_retry_scheduled or _rewarded_retry_count >= RETRY_DELAYS_SEC.size():
+		return
+	var delay := RETRY_DELAYS_SEC[_rewarded_retry_count]
+	_rewarded_retry_count += 1
+	_rewarded_retry_scheduled = true
+	get_tree().create_timer(delay).timeout.connect(func():
+		_rewarded_retry_scheduled = false
+		if is_inside_tree() and is_online() and not is_rewarded_ready():
+			load_rewarded()
+	)
 
 func _on_native_rewarded_earned(reward_type: String, amount: int) -> void:
 	var final_type = _pending_reward_type if not _pending_reward_type.is_empty() else reward_type

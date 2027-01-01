@@ -89,12 +89,16 @@ func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> 
 
 func _apply_responsive_bounds() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
-	var target = rlm.get_modal_size(Vector2(540.0, 520.0), self) if (rlm and rlm.has_method("get_modal_size")) else Vector2(520.0, 480.0)
-	custom_minimum_size = Vector2(minf(target.x, 540.0), minf(target.y, 520.0))
+	var target = rlm.get_modal_size(Vector2(540.0, 500.0), self) if (rlm and rlm.has_method("get_modal_size")) else Vector2(520.0, 410.0)
+	custom_minimum_size = Vector2(minf(target.x, 300.0), minf(target.y, 240.0))
 	offset_left = -target.x * 0.5
 	offset_right = target.x * 0.5
 	offset_top = -target.y * 0.5
 	offset_bottom = target.y * 0.5
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
+		_apply_responsive_bounds()
 
 func _populate_categories() -> void:
 	if not category_option:

@@ -368,47 +368,52 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -160.0
-offset_top = -140.0
-offset_right = 160.0
-offset_bottom = 140.0
+offset_left = -165.0
+offset_top = -155.0
+offset_right = 165.0
+offset_bottom = 155.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
 
-[node name="VBox" type="VBoxContainer" parent="Modals/PauseModal"]
+[node name="Scroll" type="ScrollContainer" parent="Modals/PauseModal"]
 layout_mode = 2
-theme_override_constants/separation = 16
+horizontal_scroll_mode = 0
 
-[node name="Title" type="Label" parent="Modals/PauseModal/VBox"]
+[node name="VBox" type="VBoxContainer" parent="Modals/PauseModal/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Modals/PauseModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
 theme_override_font_sizes/font_size = 24
 text = "Game Paused"
 horizontal_alignment = 1
 
-[node name="ResumeBtn" type="Button" parent="Modals/PauseModal/VBox"]
+[node name="ResumeBtn" type="Button" parent="Modals/PauseModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "▶ Resume"
 
-[node name="RestartLevelBtn" type="Button" parent="Modals/PauseModal/VBox"]
+[node name="RestartLevelBtn" type="Button" parent="Modals/PauseModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "🔄 Restart Level"
 
-[node name="GuideBtn" type="Button" parent="Modals/PauseModal/VBox"]
+[node name="GuideBtn" type="Button" parent="Modals/PauseModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "📖 Tile Guide & Rules"
 
-[node name="AskBtn" type="Button" parent="Modals/PauseModal/VBox"]
+[node name="AskBtn" type="Button" parent="Modals/PauseModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.90, 0.55, 1)
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "💬 Ask / Request Feature"
 
-[node name="MenuBtn" type="Button" parent="Modals/PauseModal/VBox"]
+[node name="MenuBtn" type="Button" parent="Modals/PauseModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "🏠 Return to Menu"
@@ -422,165 +427,175 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -220.0
-offset_top = -260.0
+offset_top = -195.0
 offset_right = 220.0
-offset_bottom = 260.0
+offset_bottom = 195.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
 
-[node name="VBox" type="VBoxContainer" parent="Modals/VictoryModal"]
+[node name="RootVBox" type="VBoxContainer" parent="Modals/VictoryModal"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Modals/VictoryModal/VBox"]
+[node name="Title" type="Label" parent="Modals/VictoryModal/RootVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 24
 text = "Tranquil Victory"
 horizontal_alignment = 1
 
-[node name="StarLabel" type="Label" parent="Modals/VictoryModal/VBox"]
+[node name="Scroll" type="ScrollContainer" parent="Modals/VictoryModal/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="Modals/VictoryModal/RootVBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="StarLabel" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.1, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "★★★"
 horizontal_alignment = 1
 
-[node name="StatsBox" type="HBoxContainer" parent="Modals/VictoryModal/VBox"]
+[node name="StatsBox" type="HBoxContainer" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 20
 
-[node name="TimeLabel" type="Label" parent="Modals/VictoryModal/VBox/StatsBox"]
+[node name="TimeLabel" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/StatsBox"]
 layout_mode = 2
 text = "Time:"
 
-[node name="TimeVal" type="Label" parent="Modals/VictoryModal/VBox/StatsBox"]
+[node name="TimeVal" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/StatsBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.88, 0.75, 1)
 text = "00:00"
 
-[node name="MovesLabel" type="Label" parent="Modals/VictoryModal/VBox/StatsBox"]
+[node name="MovesLabel" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/StatsBox"]
 layout_mode = 2
 text = "Moves:"
 
-[node name="MovesVal" type="Label" parent="Modals/VictoryModal/VBox/StatsBox"]
+[node name="MovesVal" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/StatsBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.88, 0.75, 1)
 text = "0"
 
-[node name="PercentileCard" type="PanelContainer" parent="Modals/VictoryModal/VBox"]
+[node name="PercentileCard" type="PanelContainer" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_percentile_card")
 
-[node name="PVBox" type="VBoxContainer" parent="Modals/VictoryModal/VBox/PercentileCard"]
+[node name="PVBox" type="VBoxContainer" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PercentileCard"]
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="PercentileTitle" type="Label" parent="Modals/VictoryModal/VBox/PercentileCard/PVBox"]
+[node name="PercentileTitle" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PercentileCard/PVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.86, 0.52, 1)
 theme_override_font_sizes/font_size = 15
-text = "🏆 Breezy Master"
+text = "Breezy Master"
 horizontal_alignment = 1
 
-[node name="PercentileScore" type="Label" parent="Modals/VictoryModal/VBox/PercentileCard/PVBox"]
+[node name="PercentileScore" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PercentileCard/PVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.3, 0.95, 0.55, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "You topped 94.6% of players!"
 horizontal_alignment = 1
 
-[node name="PercentileDesc" type="Label" parent="Modals/VictoryModal/VBox/PercentileCard/PVBox"]
+[node name="PercentileDesc" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PercentileCard/PVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.8, 0.9)
 theme_override_font_sizes/font_size = 11
 text = "Smooth on the surface, all skill underneath."
 horizontal_alignment = 1
 
-[node name="ChestBox" type="VBoxContainer" parent="Modals/VictoryModal/VBox"]
+[node name="ChestBox" type="VBoxContainer" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="ChestLabel" type="Label" parent="Modals/VictoryModal/VBox/ChestBox"]
+[node name="ChestLabel" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/ChestBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
 theme_override_font_sizes/font_size = 13
-text = "🎁 Milestone Chest: Level 5 (1/5)"
+text = "Milestone Chest: Level 5 (1/5)"
 horizontal_alignment = 1
 
-[node name="ChestProgressBar" type="ProgressBar" parent="Modals/VictoryModal/VBox/ChestBox"]
+[node name="ChestProgressBar" type="ProgressBar" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/ChestBox"]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 max_value = 5.0
 value = 1.0
 show_percentage = false
 
-[node name="LoyaltyRewardLabel" type="Label" parent="Modals/VictoryModal/VBox"]
+[node name="LoyaltyRewardLabel" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.96, 0.78, 1)
 theme_override_font_sizes/font_size = 13
-text = "🌸 +10 Zen Petals Earned!"
+text = "+10 Zen Petals Earned!"
 horizontal_alignment = 1
 
-[node name="PulseCard" type="PanelContainer" parent="Modals/VictoryModal/VBox"]
+[node name="PulseCard" type="PanelContainer" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_percentile_card")
 
-[node name="PulseVBox" type="VBoxContainer" parent="Modals/VictoryModal/VBox/PulseCard"]
+[node name="PulseVBox" type="VBoxContainer" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PulseCard"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="PulsePrompt" type="Label" parent="Modals/VictoryModal/VBox/PulseCard/PulseVBox"]
+[node name="PulsePrompt" type="Label" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PulseCard/PulseVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.89, 0.68, 1)
 theme_override_font_sizes/font_size = 13
 text = "Enjoying Zen Mahjong so far?"
 horizontal_alignment = 1
 
-[node name="PulseRow" type="HBoxContainer" parent="Modals/VictoryModal/VBox/PulseCard/PulseVBox"]
+[node name="PulseRow" type="HBoxContainer" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PulseCard/PulseVBox"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 10
 
-[node name="PulseLoveBtn" type="Button" parent="Modals/VictoryModal/VBox/PulseCard/PulseVBox/PulseRow"]
+[node name="PulseLoveBtn" type="Button" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PulseCard/PulseVBox/PulseRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.75, 0.98, 0.80, 1)
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "😍 Love It!"
+text = "Love It!"
 
-[node name="PulseSuggestBtn" type="Button" parent="Modals/VictoryModal/VBox/PulseCard/PulseVBox/PulseRow"]
+[node name="PulseSuggestBtn" type="Button" parent="Modals/VictoryModal/RootVBox/Scroll/VBox/PulseCard/PulseVBox/PulseRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.88, 0.55, 1)
 theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "💬 Suggest Fix"
+text = "Suggest Fix"
 
-[node name="NextLevelBtn" type="Button" parent="Modals/VictoryModal/VBox"]
-layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "Next Level ➔"
-
-[node name="ShareBtn" type="Button" parent="Modals/VictoryModal/VBox"]
+[node name="ShareBtn" type="Button" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.90, 0.55, 1)
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "📤 Share Result"
+text = "Share Result"
 
-[node name="ReplayBtn" type="Button" parent="Modals/VictoryModal/VBox"]
+[node name="ReplayBtn" type="Button" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "Replay Level"
 
-[node name="VicMenuBtn" type="Button" parent="Modals/VictoryModal/VBox"]
+[node name="VicMenuBtn" type="Button" parent="Modals/VictoryModal/RootVBox/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
 text = "Main Menu"
+
+[node name="NextLevelBtn" type="Button" parent="Modals/VictoryModal/RootVBox"]
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
+text = "Next Level ▶"
 
 [node name="NoMovesModal" type="PanelContainer" parent="Modals"]
 visible = false
@@ -598,44 +613,49 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
 
-[node name="VBox" type="VBoxContainer" parent="Modals/NoMovesModal"]
+[node name="Scroll" type="ScrollContainer" parent="Modals/NoMovesModal"]
 layout_mode = 2
-theme_override_constants/separation = 12
+horizontal_scroll_mode = 0
 
-[node name="Title" type="Label" parent="Modals/NoMovesModal/VBox"]
+[node name="VBox" type="VBoxContainer" parent="Modals/NoMovesModal/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 11
+
+[node name="Title" type="Label" parent="Modals/NoMovesModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
 theme_override_font_sizes/font_size = 22
 text = "No Moves Remaining"
 horizontal_alignment = 1
 
-[node name="Desc" type="Label" parent="Modals/NoMovesModal/VBox"]
+[node name="Desc" type="Label" parent="Modals/NoMovesModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "No open matching pairs remain on the board. Shuffle remaining tiles, undo recent moves, or restart!"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="ShuffleModalBtn" type="Button" parent="Modals/NoMovesModal/VBox"]
+[node name="ShuffleModalBtn" type="Button" parent="Modals/NoMovesModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.90, 0.55, 1)
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🔀 Shuffle Board (3)"
+text = "Shuffle Board (3)"
 
-[node name="UndoModalBtn" type="Button" parent="Modals/NoMovesModal/VBox"]
+[node name="UndoModalBtn" type="Button" parent="Modals/NoMovesModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "↶ Undo Last Move"
+text = "Undo Last Move"
 
-[node name="RestartModalBtn" type="Button" parent="Modals/NoMovesModal/VBox"]
+[node name="RestartModalBtn" type="Button" parent="Modals/NoMovesModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🔄 Restart Level"
+text = "Restart Level"
 
-[node name="MenuModalBtn" type="Button" parent="Modals/NoMovesModal/VBox"]
+[node name="MenuModalBtn" type="Button" parent="Modals/NoMovesModal/Scroll/VBox"]
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn")
-text = "🏠 Return to Menu"
+text = "Return to Menu"
 
 [node name="TutorialModal" parent="Modals" instance=ExtResource("4_tm")]
 visible = false
@@ -651,18 +671,18 @@ layout_mode = 1
 [connection signal="pressed" from="BottomBar/HBox/UndoBtn" to="." method="_on_undo_pressed"]
 [connection signal="pressed" from="BottomBar/HBox/HintBtn" to="." method="_on_hint_pressed"]
 [connection signal="pressed" from="BottomBar/HBox/RestartBtn" to="." method="_on_restart_pressed"]
-[connection signal="pressed" from="Modals/PauseModal/VBox/ResumeBtn" to="." method="_on_resume_pressed"]
-[connection signal="pressed" from="Modals/PauseModal/VBox/RestartLevelBtn" to="." method="_on_restart_pressed"]
-[connection signal="pressed" from="Modals/PauseModal/VBox/GuideBtn" to="." method="_on_guide_pressed"]
-[connection signal="pressed" from="Modals/PauseModal/VBox/AskBtn" to="." method="_on_ask_support_pressed"]
-[connection signal="pressed" from="Modals/PauseModal/VBox/MenuBtn" to="." method="_on_menu_pressed"]
-[connection signal="pressed" from="Modals/VictoryModal/VBox/PulseCard/PulseVBox/PulseRow/PulseLoveBtn" to="." method="_on_pulse_love_pressed"]
-[connection signal="pressed" from="Modals/VictoryModal/VBox/PulseCard/PulseVBox/PulseRow/PulseSuggestBtn" to="." method="_on_pulse_suggest_pressed"]
-[connection signal="pressed" from="Modals/VictoryModal/VBox/NextLevelBtn" to="." method="_on_next_level_pressed"]
-[connection signal="pressed" from="Modals/VictoryModal/VBox/ShareBtn" to="." method="_on_share_result_pressed"]
-[connection signal="pressed" from="Modals/VictoryModal/VBox/ReplayBtn" to="." method="_on_restart_pressed"]
-[connection signal="pressed" from="Modals/VictoryModal/VBox/VicMenuBtn" to="." method="_on_menu_pressed"]
-[connection signal="pressed" from="Modals/NoMovesModal/VBox/ShuffleModalBtn" to="." method="_on_shuffle_pressed"]
-[connection signal="pressed" from="Modals/NoMovesModal/VBox/UndoModalBtn" to="." method="_on_undo_pressed"]
-[connection signal="pressed" from="Modals/NoMovesModal/VBox/RestartModalBtn" to="." method="_on_restart_pressed"]
-[connection signal="pressed" from="Modals/NoMovesModal/VBox/MenuModalBtn" to="." method="_on_menu_pressed"]
+[connection signal="pressed" from="Modals/PauseModal/Scroll/VBox/ResumeBtn" to="." method="_on_resume_pressed"]
+[connection signal="pressed" from="Modals/PauseModal/Scroll/VBox/RestartLevelBtn" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="Modals/PauseModal/Scroll/VBox/GuideBtn" to="." method="_on_guide_pressed"]
+[connection signal="pressed" from="Modals/PauseModal/Scroll/VBox/AskBtn" to="." method="_on_ask_support_pressed"]
+[connection signal="pressed" from="Modals/PauseModal/Scroll/VBox/MenuBtn" to="." method="_on_menu_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/RootVBox/Scroll/VBox/PulseCard/PulseVBox/PulseRow/PulseLoveBtn" to="." method="_on_pulse_love_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/RootVBox/Scroll/VBox/PulseCard/PulseVBox/PulseRow/PulseSuggestBtn" to="." method="_on_pulse_suggest_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/RootVBox/NextLevelBtn" to="." method="_on_next_level_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/RootVBox/Scroll/VBox/ShareBtn" to="." method="_on_share_result_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/RootVBox/Scroll/VBox/ReplayBtn" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="Modals/VictoryModal/RootVBox/Scroll/VBox/VicMenuBtn" to="." method="_on_menu_pressed"]
+[connection signal="pressed" from="Modals/NoMovesModal/Scroll/VBox/ShuffleModalBtn" to="." method="_on_shuffle_pressed"]
+[connection signal="pressed" from="Modals/NoMovesModal/Scroll/VBox/UndoModalBtn" to="." method="_on_undo_pressed"]
+[connection signal="pressed" from="Modals/NoMovesModal/Scroll/VBox/RestartModalBtn" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="Modals/NoMovesModal/Scroll/VBox/MenuModalBtn" to="." method="_on_menu_pressed"]

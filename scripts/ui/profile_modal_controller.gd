@@ -81,6 +81,31 @@ func _ready() -> void:
 	_build_frame_grid()
 	_select_tab(0)
 	_update_localized_strings()
+	_apply_responsive_bounds()
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and not rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.connect(_on_layout_changed)
+
+func _exit_tree() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
+		rlm.layout_changed.disconnect(_on_layout_changed)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible:
+		_apply_responsive_bounds()
+
+func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
+	_apply_responsive_bounds()
+
+func _apply_responsive_bounds() -> void:
+	var rlm = _get_autoload("ResponsiveLayoutManager")
+	var sz = rlm.get_modal_size(Vector2(450.0, 510.0), self) if (rlm and rlm.has_method("get_modal_size")) else Vector2(430.0, 400.0)
+	custom_minimum_size = Vector2(minf(300.0, sz.x), minf(260.0, sz.y))
+	offset_left = -sz.x * 0.5
+	offset_right = sz.x * 0.5
+	offset_top = -sz.y * 0.5
+	offset_bottom = sz.y * 0.5
 
 func _connect_events() -> void:
 	if close_btn and not close_btn.pressed.is_connected(_on_close_pressed):
@@ -107,16 +132,6 @@ func load_current_profile() -> void:
 	_update_preview()
 	_update_journey_stats()
 	_apply_responsive_bounds()
-
-func _apply_responsive_bounds() -> void:
-	var rlm = _get_autoload("ResponsiveLayoutManager")
-	if not rlm or not rlm.has_method("get_modal_size"):
-		return
-	var sz = rlm.get_modal_size(Vector2(440.0, 520.0), self)
-	offset_left = -sz.x * 0.5
-	offset_right = sz.x * 0.5
-	offset_top = -sz.y * 0.5
-	offset_bottom = sz.y * 0.5
 
 func _update_journey_stats() -> void:
 	var sm = _sm()

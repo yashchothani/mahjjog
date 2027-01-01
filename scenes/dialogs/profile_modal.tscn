@@ -111,7 +111,7 @@ script = ExtResource("1_pmc")
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="Header" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
@@ -126,30 +126,40 @@ text = "Player Profile"
 
 [node name="CloseBtn" type="Button" parent="VBox/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(28, 28)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_close_btn")
-text = "✖"
+text = "✕"
 
-[node name="PreviewCard" type="PanelContainer" parent="VBox"]
+[node name="BodyScroll" type="ScrollContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BodyVBox" type="VBoxContainer" parent="VBox/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="PreviewCard" type="PanelContainer" parent="VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
-[node name="HBox" type="HBoxContainer" parent="VBox/PreviewCard"]
+[node name="HBox" type="HBoxContainer" parent="VBox/BodyScroll/BodyVBox/PreviewCard"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="PreviewFrame" type="Panel" parent="VBox/PreviewCard/HBox"]
+[node name="PreviewFrame" type="Panel" parent="VBox/BodyScroll/BodyVBox/PreviewCard/HBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 72)
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_avatar_circle")
 
-[node name="PreviewIcon" type="Label" parent="VBox/PreviewCard/HBox/PreviewFrame"]
+[node name="PreviewIcon" type="Label" parent="VBox/BodyScroll/BodyVBox/PreviewCard/HBox/PreviewFrame"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -157,24 +167,24 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 32
 text = "🧘"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="NameVBox" type="VBoxContainer" parent="VBox/PreviewCard/HBox"]
+[node name="NameVBox" type="VBoxContainer" parent="VBox/BodyScroll/BodyVBox/PreviewCard/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 4
 
-[node name="NameLabel" type="Label" parent="VBox/PreviewCard/HBox/NameVBox"]
+[node name="NameLabel" type="Label" parent="VBox/BodyScroll/BodyVBox/PreviewCard/HBox/NameVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.85, 0.75, 0.8)
 theme_override_font_sizes/font_size = 12
-text = "Player Nickname ✏️"
+text = "Player Nickname"
 
-[node name="NameInput" type="LineEdit" parent="VBox/PreviewCard/HBox/NameVBox"]
+[node name="NameInput" type="LineEdit" parent="VBox/BodyScroll/BodyVBox/PreviewCard/HBox/NameVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.95, 0.88, 1)
@@ -183,21 +193,21 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_input")
 text = "Zen Explorer"
 max_length = 20
 
-[node name="JourneyStatsLabel" type="Label" parent="VBox"]
+[node name="JourneyStatsLabel" type="Label" parent="VBox/BodyScroll/BodyVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.74, 0.95, 0.82, 0.96)
 theme_override_font_sizes/font_size = 12
-text = "🌱 Zen Seedling • 0 🌸 Petals • 0/200 Levels • 🏅 0 Gold Seals"
+text = "Zen Seedling • 0 Petals • 0/200 Levels • 0 Gold Seals"
 horizontal_alignment = 1
 autowrap_mode = 2
 
-[node name="TabBar" type="HBoxContainer" parent="VBox"]
+[node name="TabBar" type="HBoxContainer" parent="VBox/BodyScroll/BodyVBox"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 10
 
-[node name="TabAvatarBtn" type="Button" parent="VBox/TabBar"]
+[node name="TabAvatarBtn" type="Button" parent="VBox/BodyScroll/BodyVBox/TabBar"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -205,7 +215,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "Avatar"
 
-[node name="TabFrameBtn" type="Button" parent="VBox/TabBar"]
+[node name="TabFrameBtn" type="Button" parent="VBox/BodyScroll/BodyVBox/TabBar"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -213,12 +223,12 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "Frame"
 
-[node name="AvatarPanel" type="Control" parent="VBox"]
+[node name="AvatarPanel" type="Control" parent="VBox/BodyScroll/BodyVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 180)
+custom_minimum_size = Vector2(0, 168)
 layout_mode = 2
 
-[node name="AvatarGrid" type="GridContainer" parent="VBox/AvatarPanel"]
+[node name="AvatarGrid" type="GridContainer" parent="VBox/BodyScroll/BodyVBox/AvatarPanel"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -230,13 +240,13 @@ theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 4
 
-[node name="FramePanel" type="Control" parent="VBox"]
+[node name="FramePanel" type="Control" parent="VBox/BodyScroll/BodyVBox"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(0, 180)
+custom_minimum_size = Vector2(0, 168)
 layout_mode = 2
 
-[node name="FrameGrid" type="GridContainer" parent="VBox/FramePanel"]
+[node name="FrameGrid" type="GridContainer" parent="VBox/BodyScroll/BodyVBox/FramePanel"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15

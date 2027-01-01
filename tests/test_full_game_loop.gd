@@ -80,10 +80,10 @@ static func run_tests(tree: SceneTree) -> void:
 	tree.root.add_child(settings_scene)
 	settings_scene._ready()
 	
-	var music_sl = settings_scene.get_node("CenterContainer/Panel/VBox/AudioBox/MusicSlider")
-	var sfx_sl = settings_scene.get_node("CenterContainer/Panel/VBox/AudioBox/SFXSlider")
-	var dim_chk = settings_scene.get_node("CenterContainer/Panel/VBox/AccessBox/DimCheck")
-	var lang_opt = settings_scene.get_node("CenterContainer/Panel/VBox/LanguageBox/LanguageOption")
+	var music_sl = settings_scene.music_slider
+	var sfx_sl = settings_scene.sfx_slider
+	var dim_chk = settings_scene.dim_check
+	var lang_opt = settings_scene.language_option
 	assert(lang_opt != null, "Settings must have LanguageOption")
 	assert(lang_opt.item_count == 7, "LanguageOption must have 7 languages (found %d)" % lang_opt.item_count)
 	settings_scene._on_language_selected(1) # Switch to zh
@@ -117,9 +117,21 @@ static func run_tests(tree: SceneTree) -> void:
 	gp_scene._on_resume_pressed()
 	assert(gp_scene.get_node("Modals/PauseModal").visible == false, "Pause modal should hide on resume")
 	
-	# Hint / Undo / Restart (No shuffle button)
+	# Hint / Undo / Restart (No shuffle button) + Duplicate Hint Waste Protection
 	assert(gp_scene.get_node_or_null("BottomBar/HBox/ShuffleBtn") == null, "Shuffle button must not exist on BottomBar")
-	gp_scene._on_hint_pressed()
+	var sm_hint = gp_scene._sm()
+	if sm_hint:
+		var saved_hints = int(sm_hint.progress.get("hints_remaining", 5))
+		sm_hint.progress["hints_remaining"] = 5
+		bv._clear_hints()
+		gp_scene._on_hint_pressed()
+		assert(bv.has_active_hint() == true, "First Hint tap must highlight a matching pair")
+		assert(int(sm_hint.progress.get("hints_remaining", 0)) == 4, "First Hint tap must spend 1 hint")
+		gp_scene._on_hint_pressed()
+		assert(int(sm_hint.progress.get("hints_remaining", 0)) == 4, "Repeated Hint tap on active hint must NOT waste another hint!")
+		sm_hint.progress["hints_remaining"] = saved_hints
+	else:
+		gp_scene._on_hint_pressed()
 	gp_scene._on_undo_pressed()
 	gp_scene._on_restart_pressed()
 	print("  -> Gameplay HUD (Undo/Hint/Restart), tile guide modal, and in-game modal actions verified!")

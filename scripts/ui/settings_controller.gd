@@ -11,49 +11,52 @@ const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 @onready var title_label: Label = $CenterContainer/Panel/VBox/Header/Title
 @onready var close_top_btn: Button = $CenterContainer/Panel/VBox/Header/CloseTopBtn
 
-@onready var player_name_label: Label = $CenterContainer/Panel/VBox/ProfileCard/HBox/NameVBox/PlayerNameLabel
-@onready var avatar_icon: Label = $CenterContainer/Panel/VBox/ProfileCard/HBox/AvatarCircle/AvatarIcon
-@onready var edit_profile_btn: Button = $CenterContainer/Panel/VBox/ProfileCard/HBox/EditProfileBtn
+@onready var player_name_label: Label = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/ProfileCard/HBox/NameVBox/PlayerNameLabel
+@onready var avatar_icon: Label = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/ProfileCard/HBox/AvatarCircle/AvatarIcon
+@onready var edit_profile_btn: Button = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/ProfileCard/HBox/EditProfileBtn
 
-@onready var music_toggle_btn: Button = $CenterContainer/Panel/VBox/QuickTogglesBox/MusicToggleBtn
-@onready var sfx_toggle_btn: Button = $CenterContainer/Panel/VBox/QuickTogglesBox/SFXToggleBtn
-@onready var haptic_toggle_btn: Button = $CenterContainer/Panel/VBox/QuickTogglesBox/HapticToggleBtn
+@onready var music_toggle_btn: Button = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/QuickTogglesBox/MusicToggleBtn
+@onready var sfx_toggle_btn: Button = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/QuickTogglesBox/SFXToggleBtn
+@onready var haptic_toggle_btn: Button = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/QuickTogglesBox/HapticToggleBtn
 
-@onready var music_label: Label = $CenterContainer/Panel/VBox/AudioBox/MusicLabel
-@onready var music_slider: HSlider = $CenterContainer/Panel/VBox/AudioBox/MusicSlider
-@onready var sfx_label: Label = $CenterContainer/Panel/VBox/AudioBox/SFXLabel
-@onready var sfx_slider: HSlider = $CenterContainer/Panel/VBox/AudioBox/SFXSlider
+@onready var music_label: Label = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox/MusicVBox/MusicLabel
+@onready var music_slider: HSlider = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox/MusicVBox/MusicSlider
+@onready var sfx_label: Label = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox/SFXVBox/SFXLabel
+@onready var sfx_slider: HSlider = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox/SFXVBox/SFXSlider
 
-@onready var language_label: Label = $CenterContainer/Panel/VBox/LanguageBox/LanguageLabel
-@onready var language_option: OptionButton = $CenterContainer/Panel/VBox/LanguageBox/LanguageOption
+@onready var language_label: Label = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/LanguageBox/LanguageLabel
+@onready var language_option: OptionButton = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/LanguageBox/LanguageOption
 
-@onready var dim_check: CheckBox = $CenterContainer/Panel/VBox/AccessBox/DimCheck
-@onready var large_tiles_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/AccessBox/LargeTilesCheck") as CheckBox
-@onready var auto_zoom_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/AccessBox/AutoZoomCheck") as CheckBox
-@onready var zen_mode_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/AccessBox/ZenModeCheck") as CheckBox
-@onready var haptic_check: CheckBox = $CenterContainer/Panel/VBox/AccessBox/HapticCheck
-@onready var motion_check: CheckBox = $CenterContainer/Panel/VBox/AccessBox/MotionCheck
-@onready var reminder_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/AccessBox/ReminderCheck") as CheckBox
+@onready var dim_check: CheckBox = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/DimCheck
+@onready var large_tiles_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/LargeTilesCheck") as CheckBox
+@onready var auto_zoom_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/AutoZoomCheck") as CheckBox
+@onready var zen_mode_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/ZenModeCheck") as CheckBox
+@onready var haptic_check: CheckBox = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/HapticCheck
+@onready var motion_check: CheckBox = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/MotionCheck
+@onready var reminder_check: CheckBox = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/ReminderCheck") as CheckBox
 
-@onready var themes_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/ActionRow/ThemesBtn") as Button
-@onready var remove_ads_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/ActionRow/RemoveAdsBtn") as Button
-@onready var restore_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/ActionRow/RestoreBtn") as Button
-@onready var feedback_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/ActionRow/FeedbackBtn") as Button
+@onready var themes_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/ActionRow/ThemesBtn") as Button
+@onready var remove_ads_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/ActionRow/RemoveAdsBtn") as Button
+@onready var restore_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/ActionRow/RestoreBtn") as Button
+@onready var feedback_btn: Button = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/ActionRow/FeedbackBtn") as Button
 @onready var status_label: Label = get_node_or_null("CenterContainer/Panel/VBox/StatusLabel") as Label
 
-@onready var privacy_btn: Button = $CenterContainer/Panel/VBox/PrivacyBtn
+@onready var privacy_btn: Button = $CenterContainer/Panel/VBox/BodyScroll/BodyVBox/PrivacyBtn
 @onready var back_btn: Button = $CenterContainer/Panel/VBox/BackBtn
 
 @onready var modal_backdrop: ColorRect = get_node_or_null("Modals/ModalBackdrop") as ColorRect
 @onready var profile_modal: Control = $Modals/ProfileModal
 @onready var theme_modal: Control = get_node_or_null("Modals/ThemeModal") as Control
 @onready var feedback_modal: Control = get_node_or_null("Modals/FeedbackModal") as Control
+@onready var center_container: CenterContainer = get_node_or_null("CenterContainer") as CenterContainer
 @onready var settings_panel: PanelContainer = get_node_or_null("CenterContainer/Panel") as PanelContainer
-@onready var access_box: GridContainer = get_node_or_null("CenterContainer/Panel/VBox/AccessBox") as GridContainer
-@onready var audio_box: GridContainer = get_node_or_null("CenterContainer/Panel/VBox/AudioBox") as GridContainer
+@onready var access_box: GridContainer = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox") as GridContainer
+@onready var audio_box: GridContainer = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox") as GridContainer
+@onready var action_row: GridContainer = get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/ActionRow") as GridContainer
 
 var _languages_data: Array[Dictionary] = []
 var _is_initializing: bool = true
+var _banner_height_px: int = 0
 
 func _apply_imperial_styling() -> void:
 	ImperialUITheme.apply_imperial_theme(self)
@@ -111,11 +114,11 @@ func _ready() -> void:
 	_is_initializing = true
 	_apply_imperial_styling()
 	var sm = _sm()
-	var m_sl = music_slider if music_slider != null else get_node_or_null("CenterContainer/Panel/VBox/AudioBox/MusicSlider") as HSlider
-	var s_sl = sfx_slider if sfx_slider != null else get_node_or_null("CenterContainer/Panel/VBox/AudioBox/SFXSlider") as HSlider
-	var d_ck = dim_check if dim_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/DimCheck") as CheckBox
-	var h_ck = haptic_check if haptic_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/HapticCheck") as CheckBox
-	var mo_ck = motion_check if motion_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/MotionCheck") as CheckBox
+	var m_sl = music_slider if music_slider != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox/MusicVBox/MusicSlider") as HSlider
+	var s_sl = sfx_slider if sfx_slider != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox/SFXVBox/SFXSlider") as HSlider
+	var d_ck = dim_check if dim_check != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/DimCheck") as CheckBox
+	var h_ck = haptic_check if haptic_check != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/HapticCheck") as CheckBox
+	var mo_ck = motion_check if motion_check != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/MotionCheck") as CheckBox
 	
 	if sm:
 		if m_sl: m_sl.value = sm.get_setting("music_volume", 0.8)
@@ -182,8 +185,14 @@ func _ready() -> void:
 		am.play_menu_music()
 		
 	var ads = _get_autoload("AdsManager")
-	if ads and ads.has_method("ensure_banner_visible"):
-		ads.ensure_banner_visible(false)
+	if ads:
+		if ads.has_signal("banner_visibility_changed") and not ads.banner_visibility_changed.is_connected(_on_banner_visibility_changed):
+			ads.banner_visibility_changed.connect(_on_banner_visibility_changed)
+		if ads.has_method("ensure_banner_visible"):
+			ads.ensure_banner_visible(false)
+		if ads.is_plugin_available and ads.has_method("get_banner_height_px"):
+			_banner_height_px = ads.get_banner_height_px()
+			_apply_responsive_layout()
 		
 	_is_initializing = false
 
@@ -206,21 +215,51 @@ func _exit_tree() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	if rlm and rlm.has_signal("layout_changed") and rlm.layout_changed.is_connected(_on_layout_changed):
 		rlm.layout_changed.disconnect(_on_layout_changed)
+	var ads = _get_autoload("AdsManager")
+	if ads and ads.has_signal("banner_visibility_changed") and ads.banner_visibility_changed.is_connected(_on_banner_visibility_changed):
+		ads.banner_visibility_changed.disconnect(_on_banner_visibility_changed)
+
+func _on_banner_visibility_changed(vis: bool, height_px: int) -> void:
+	var ads = _get_autoload("AdsManager")
+	if ads and ads.is_plugin_available:
+		_banner_height_px = height_px if vis else 0
+		_apply_responsive_layout()
 
 func _on_layout_changed(_profile: String, _sz: Vector2, _insets: Dictionary) -> void:
 	_apply_responsive_layout()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if modal_backdrop and modal_backdrop.visible:
+			_close_all_modals()
+		else:
+			_on_back_pressed()
+
 func _apply_responsive_layout() -> void:
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
+	var safe = rlm.safe_insets if rlm else {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
 	var compact_w = vp_size.x < 600.0
+	var win_height = float(DisplayServer.window_get_size().y)
+	var banner_logical = 0.0
+	if _banner_height_px > 0 and win_height > 0.0:
+		banner_logical = clampf(float(_banner_height_px) * (vp_size.y / win_height), 0.0, 96.0)
+	var top_pad = float(safe["top"])
+	var bot_reserve = maxf(float(safe["bottom"]), banner_logical)
+	if center_container:
+		center_container.offset_top = top_pad
+		center_container.offset_bottom = -bot_reserve
 	if settings_panel:
-		var panel_w = clampf(vp_size.x - 24.0, 300.0, 640.0)
-		settings_panel.custom_minimum_size = Vector2(panel_w, 0)
+		var avail_h = maxf(240.0, vp_size.y - top_pad - bot_reserve - 20.0)
+		var target_sz = rlm.get_modal_size(Vector2(660.0, 620.0), self) if (rlm and rlm.has_method("get_modal_size")) else Vector2(minf(640.0, vp_size.x - 24.0), minf(600.0, avail_h))
+		target_sz.y = minf(target_sz.y, avail_h)
+		settings_panel.custom_minimum_size = target_sz
 	if access_box:
 		access_box.columns = 1 if compact_w else 2
 	if audio_box:
 		audio_box.columns = 1 if compact_w else 2
+	if action_row:
+		action_row.columns = 2 if compact_w else 4
 
 func _apply_active_theme() -> void:
 	var sm = _sm()
@@ -285,7 +324,7 @@ func _update_toggle_states() -> void:
 		haptic_toggle_btn.modulate = Color(0.8, 0.4, 0.4) if not haptic_on else Color(1, 1, 1)
 
 func _setup_language_options() -> void:
-	var lang_opt = language_option if language_option != null else get_node_or_null("CenterContainer/Panel/VBox/LanguageBox/LanguageOption") as OptionButton
+	var lang_opt = language_option if language_option != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/LanguageBox/LanguageOption") as OptionButton
 	if not lang_opt:
 		return
 		
@@ -312,26 +351,26 @@ func _update_localized_texts() -> void:
 	var t_lbl = title_label if title_label != null else get_node_or_null("CenterContainer/Panel/VBox/Header/Title") as Label
 	if t_lbl: t_lbl.text = lm.get_text("SETTINGS_TITLE", "Settings & Accessibility")
 	
-	var m_lbl = music_label if music_label != null else get_node_or_null("CenterContainer/Panel/VBox/AudioBox/MusicLabel") as Label
+	var m_lbl = music_label if music_label != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox/MusicVBox/MusicLabel") as Label
 	if m_lbl: m_lbl.text = lm.get_text("MUSIC_VOLUME", "Music Volume")
 	
-	var s_lbl = sfx_label if sfx_label != null else get_node_or_null("CenterContainer/Panel/VBox/AudioBox/SFXLabel") as Label
+	var s_lbl = sfx_label if sfx_label != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AudioBox/SFXVBox/SFXLabel") as Label
 	if s_lbl: s_lbl.text = lm.get_text("SFX_VOLUME", "Sound Effects Volume")
 	
-	var l_lbl = language_label if language_label != null else get_node_or_null("CenterContainer/Panel/VBox/LanguageBox/LanguageLabel") as Label
+	var l_lbl = language_label if language_label != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/LanguageBox/LanguageLabel") as Label
 	if l_lbl: l_lbl.text = lm.get_text("LANGUAGE_LABEL", "Language")
 	
-	var d_ck = dim_check if dim_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/DimCheck") as CheckBox
+	var d_ck = dim_check if dim_check != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/DimCheck") as CheckBox
 	if d_ck: d_ck.text = lm.get_text("DIM_BLOCKED", "Dim blocked tiles")
 	if large_tiles_check: large_tiles_check.text = lm.get_text("LARGE_TILES_MODE", "🔍 Large Tiles (Eye-Friendly)")
 	if auto_zoom_check: auto_zoom_check.text = lm.get_text("AUTO_ZOOM_MODE", "🔎 Smart Auto-Zoom")
 	if zen_mode_check: zen_mode_check.text = lm.get_text("ZEN_HIDE_TIMER", "🧘 Zen Mode (Hide Timer)")
 	if reminder_check: reminder_check.text = lm.get_text("DAILY_REMINDER", "🔔 Daily Streak Reminder (8 PM)")
 	
-	var h_ck = haptic_check if haptic_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/HapticCheck") as CheckBox
+	var h_ck = haptic_check if haptic_check != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/HapticCheck") as CheckBox
 	if h_ck: h_ck.text = lm.get_text("HAPTIC_FEEDBACK", "Enable haptic feedback")
 	
-	var mo_ck = motion_check if motion_check != null else get_node_or_null("CenterContainer/Panel/VBox/AccessBox/MotionCheck") as CheckBox
+	var mo_ck = motion_check if motion_check != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/AccessBox/MotionCheck") as CheckBox
 	if mo_ck: mo_ck.text = lm.get_text("REDUCED_MOTION", "Reduced motion")
 	
 	if themes_btn: themes_btn.text = lm.get_text("BTN_THEMES", "🎨 Zen Themes")
@@ -339,7 +378,7 @@ func _update_localized_texts() -> void:
 	if feedback_btn: feedback_btn.text = lm.get_text("BTN_FEEDBACK", "💬 Send Feedback")
 	_update_remove_ads_ui()
 	
-	var p_btn = privacy_btn if privacy_btn != null else get_node_or_null("CenterContainer/Panel/VBox/PrivacyBtn") as Button
+	var p_btn = privacy_btn if privacy_btn != null else get_node_or_null("CenterContainer/Panel/VBox/BodyScroll/BodyVBox/PrivacyBtn") as Button
 	if p_btn: p_btn.text = lm.get_text("BTN_PRIVACY_POLICY", "📜  Privacy Policy")
 	
 	var b_btn = back_btn if back_btn != null else get_node_or_null("CenterContainer/Panel/VBox/BackBtn") as Button
