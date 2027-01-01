@@ -252,7 +252,9 @@ func _start_crest_float_animation() -> void:
 	if not logo_crest or not is_inside_tree():
 		return
 	var sm = _sm()
-	var reduced := bool(sm.get_setting("reduced_motion", false)) if sm else false
+	var adapter := RenderingServer.get_video_adapter_name().to_lower()
+	var is_sw := ("swiftshader" in adapter) or ("llvmpipe" in adapter)
+	var reduced := (bool(sm.get_setting("reduced_motion", false)) if sm else false) or is_sw
 	logo_crest.position.y = 0.0
 	if reduced:
 		return

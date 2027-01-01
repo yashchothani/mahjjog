@@ -45,6 +45,7 @@ var _auto_finish_available: bool = false
 var _auto_finish_tween: Tween = null
 var _zoom_tweens: Array[Tween] = []
 var _active_fx_nodes: Array[Control] = []
+var _last_layout_signature: String = ""
 
 # Pinch-to-zoom & pan state for dense mobile 144-tile boards
 var user_zoom: float = 1.0
@@ -108,6 +109,7 @@ func _trigger_haptic(duration_ms: int = 18) -> void:
 		Input.vibrate_handheld(duration_ms)
 
 func _on_visual_prefs_changed() -> void:
+	_last_layout_signature = ""
 	for tile in active_tiles.values():
 		if is_instance_valid(tile):
 			tile.apply_visual_preferences()
@@ -184,6 +186,7 @@ func _populate_from_map(tile_map: Dictionary) -> void:
 	_last_match_time_msec = 0
 	_is_auto_finishing = false
 	_auto_finish_available = false
+	_last_layout_signature = ""
 	undo_stack.clear()
 	selected_tile = null
 	is_interactive = true
@@ -274,6 +277,12 @@ func _center_board(animate: bool = false) -> void:
 	var target_center_y = size.y * 0.5 + user_pan.y
 	var offset_x = target_center_x - ((board_width * fit_scale) * 0.5 + min_x * fit_scale)
 	var offset_y = target_center_y - ((board_height * fit_scale) * 0.5 + min_y * fit_scale)
+
+	# Skip redundant repositioning when board bounds & scale did not change (most matches!)
+	var layout_sig := "%.1f|%.1f|%.3f|%.1f|%.1f" % [min_x, min_y, fit_scale, offset_x, offset_y]
+	if animate and layout_sig == _last_layout_signature:
+		return
+	_last_layout_signature = layout_sig
 	
 	for tw in _zoom_tweens:
 		if tw and tw.is_valid():
@@ -281,6 +290,7 @@ func _center_board(animate: bool = false) -> void:
 	_zoom_tweens.clear()
 	
 	var should_tween = animate and not reduced_motion and is_inside_tree()
+	var batch_tw: Tween = null
 	
 	for pos in active_tiles.keys():
 		var tile = active_tiles[pos]
@@ -290,25 +300,47 @@ func _center_board(animate: bool = false) -> void:
 		var py = (pos.y * STEP_Y + pos.z * LAYER_OFFSET_Y) * fit_scale + offset_y
 		var target_pos = Vector2(px, py)
 		tile.z_index = pos.z * 10
-		if should_tween and (tile.position.distance_to(target_pos) > 1.5 or abs(tile.base_scale - fit_scale) > 0.015):
+		if should_tween and (tile.position.distance_to(target_pos) > 2.0 or abs(tile.base_scale - fit_scale) > 0.015):
 			tile.base_scale = fit_scale
-			var tw = create_tween().set_parallel(true)
-			tw.tween_property(tile, "position", target_pos, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tw.tween_property(tile, "scale", Vector2(fit_scale, fit_scale), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			_zoom_tweens.append(tw)
+			if batch_tw == null:
+				batch_tw = create_tween().set_parallel(true)
+				_zoom_tweens.append(batch_tw)
+			batch_tw.tween_property(tile, "position", target_pos, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			batch_tw.tween_property(tile, "scale", Vector2(fit_scale, fit_scale), 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		else:
 			tile.position = target_pos
 			tile.set_base_scale(fit_scale)
 
+func _is_pos_free_fast(pos: Vector3i, max_z: int) -> bool:
+	# O(1) dictionary lookup instead of O(N) full-board scan!
+	for z in range(pos.z + 1, max_z + 1):
+		for dy in [-1, 0, 1]:
+			for dx in [-1, 0, 1]:
+				if active_tiles.has(Vector3i(pos.x + dx, pos.y + dy, z)):
+					return false
+	var left_blocked := false
+	for dy in [-1, 0, 1]:
+		if active_tiles.has(Vector3i(pos.x - 2, pos.y + dy, pos.z)):
+			left_blocked = true
+			break
+	if not left_blocked:
+		return true
+	for dy in [-1, 0, 1]:
+		if active_tiles.has(Vector3i(pos.x + 2, pos.y + dy, pos.z)):
+			return false
+	return true
+
 func update_all_tile_states() -> void:
-	var remaining_positions: Array[Vector3i] = []
+	var max_z := 0
 	for p in active_tiles.keys():
-		remaining_positions.append(p)
-		
+		if p.z > max_z:
+			max_z = p.z
 	for pos in active_tiles.keys():
 		var tile = active_tiles[pos]
-		tile.is_free = BoardLayout.is_tile_free(pos, remaining_positions)
-		tile.update_state()
+		var now_free := _is_pos_free_fast(pos, max_z)
+		if tile.is_free != now_free or tile._last_state_key.is_empty():
+			tile.is_free = now_free
+			tile.update_state()
 
 func set_user_zoom(new_zoom: float, animate: bool = false) -> void:
 	var clamped = clampf(new_zoom, 1.0, 2.2)

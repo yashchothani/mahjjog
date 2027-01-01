@@ -411,6 +411,9 @@ static func style_button(btn: Button, variant: String = "card") -> void:
 			apply_ui_font(btn, 15, "semibold")
 
 static func make_gold_sheen_material(reduced_motion: bool = false) -> ShaderMaterial:
+	var adapter := RenderingServer.get_video_adapter_name().to_lower()
+	if ("swiftshader" in adapter) or ("llvmpipe" in adapter):
+		return null
 	var sh := load(SHADER_GOLD_SHEEN) as Shader
 	if sh == null:
 		return null

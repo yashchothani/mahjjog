@@ -23,8 +23,8 @@ class ShockwaveRing extends Control:
 		var w1 := lerpf(4.5, 1.2, progress)
 		var w2 := lerpf(3.0, 0.8, progress)
 		if alpha > 0.01:
-			draw_arc(center, r1, 0.0, TAU, 36, Color(primary_col.r, primary_col.g, primary_col.b, alpha * primary_col.a), w1, true)
-			draw_arc(center, r2, 0.0, TAU, 32, Color(secondary_col.r, secondary_col.g, secondary_col.b, alpha * secondary_col.a), w2, true)
+			draw_arc(center, r1, 0.0, TAU, 18, Color(primary_col.r, primary_col.g, primary_col.b, alpha * primary_col.a), w1, false)
+			draw_arc(center, r2, 0.0, TAU, 16, Color(secondary_col.r, secondary_col.g, secondary_col.b, alpha * secondary_col.a), w2, false)
 			# Soft inner radial flash on initial impact
 			if progress < 0.35:
 				var flash_a := (1.0 - progress / 0.35) * 0.35
@@ -39,7 +39,7 @@ class EnergyBridge extends Control:
 	var glow_col: Color = Color(0.25, 0.92, 0.60, 0.65)
 
 	func _draw() -> void:
-		var steps := 18
+		var steps := 10
 		var pts := PackedVector2Array()
 		var t_head := clampf(progress * 1.45, 0.0, 1.0)
 		var t_tail := clampf((progress - 0.32) * 1.55, 0.0, 1.0)
@@ -52,12 +52,10 @@ class EnergyBridge extends Control:
 			pts.append(pt)
 		var fade := 1.0 - pow(progress, 1.8)
 		if pts.size() >= 2 and fade > 0.01:
-			draw_polyline(pts, Color(glow_col.r, glow_col.g, glow_col.b, fade * 0.55), 8.0 * fade + 1.5, true)
-			draw_polyline(pts, Color(arc_col.r, arc_col.g, arc_col.b, fade * 0.95), 3.6 * fade + 1.0, true)
-			draw_polyline(pts, Color(1.0, 0.99, 0.90, fade * 0.90), 1.6 * fade + 0.5, true)
-			# Bright leading orb
+			draw_polyline(pts, Color(glow_col.r, glow_col.g, glow_col.b, fade * 0.50), 7.0 * fade + 1.5, false)
+			draw_polyline(pts, Color(arc_col.r, arc_col.g, arc_col.b, fade * 0.95), 3.4 * fade + 1.0, false)
 			var head_pt := pts[pts.size() - 1]
-			draw_circle(head_pt, 5.5 * fade + 1.5, Color(1.0, 0.96, 0.80, fade))
+			draw_circle(head_pt, 5.0 * fade + 1.5, Color(1.0, 0.96, 0.80, fade))
 
 static func spawn_match_fx(parent: Node, pos1: Vector2, pos2: Vector2, combo_count: int, track_list: Array) -> void:
 	if not parent or not parent.is_inside_tree():
@@ -95,18 +93,21 @@ static func spawn_match_fx(parent: Node, pos1: Vector2, pos2: Vector2, combo_cou
 				r.queue_free()
 		)
 
-	# 2. Luminous curved golden-jade energy bridge connecting the matched pair
+	# 2. Luminous curved golden-jade energy bridge (tightly bounded to pair rect, not full screen!)
 	if pos1.distance_to(pos2) > 20.0:
+		var perp := (pos2 - pos1).orthogonal().normalized()
+		var lift := clampf(pos1.distance_to(pos2) * 0.22, 24.0, 88.0)
+		var ctrl_world := mid + (perp if perp.y < 0.0 else -perp) * lift
+		var b_min := Vector2(minf(minf(pos1.x, pos2.x), ctrl_world.x) - 16.0, minf(minf(pos1.y, pos2.y), ctrl_world.y) - 16.0)
+		var b_max := Vector2(maxf(maxf(pos1.x, pos2.x), ctrl_world.x) + 16.0, maxf(maxf(pos1.y, pos2.y), ctrl_world.y) + 16.0)
 		var bridge := EnergyBridge.new()
 		bridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bridge.z_index = 93
-		bridge.position = Vector2.ZERO
-		bridge.size = Vector2(1280, 720)
-		bridge.p_start = pos1
-		bridge.p_end = pos2
-		var perp := (pos2 - pos1).orthogonal().normalized()
-		var lift := clampf(pos1.distance_to(pos2) * 0.22, 24.0, 88.0)
-		bridge.p_ctrl = mid + (perp if perp.y < 0.0 else -perp) * lift
+		bridge.position = b_min
+		bridge.size = b_max - b_min
+		bridge.p_start = pos1 - b_min
+		bridge.p_end = pos2 - b_min
+		bridge.p_ctrl = ctrl_world - b_min
 		parent.add_child(bridge)
 		track_list.append(bridge)
 
@@ -138,8 +139,8 @@ static func spawn_match_fx(parent: Node, pos1: Vector2, pos2: Vector2, combo_cou
 		p.texture = ImperialAmbientVFX.get_star_texture()
 		p.one_shot = true
 		p.explosiveness = 0.92
-		p.amount = 14 if high_combo else 9
-		p.lifetime = 0.52 if high_combo else 0.42
+		p.amount = 9 if high_combo else 6
+		p.lifetime = 0.45 if high_combo else 0.36
 		p.direction = Vector2(0.0, -1.0)
 		p.spread = 180.0
 		p.gravity = Vector2(0.0, 65.0)

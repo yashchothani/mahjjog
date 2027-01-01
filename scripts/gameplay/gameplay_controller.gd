@@ -57,6 +57,7 @@ var _onboarding_steps_remaining: int = 0
 var _last_blocked_toast_msec: int = 0
 var _banner_height_px: int = 0
 var _toast_tween: Tween = null
+var _last_displayed_sec: int = -1
 
 func _get_autoload(autoload_name: String) -> Node:
 	var tree = Engine.get_main_loop() as SceneTree
@@ -427,15 +428,19 @@ func show_toast(message: String, duration: float = 2.8) -> void:
 func _process(delta: float) -> void:
 	if is_game_active:
 		elapsed_time += delta
-		var minutes = int(elapsed_time) / 60
-		var seconds = int(elapsed_time) % 60
-		var t_lbl = timer_label if timer_label != null else get_node_or_null("TopBar/HBox/TimerLabel") as Label
-		if t_lbl:
-			t_lbl.text = "%02d:%02d" % [minutes, seconds]
+		var total_sec := int(elapsed_time)
+		if total_sec != _last_displayed_sec:
+			_last_displayed_sec = total_sec
+			var minutes = total_sec / 60
+			var seconds = total_sec % 60
+			var t_lbl = timer_label if timer_label != null else get_node_or_null("TopBar/HBox/TimerLabel") as Label
+			if t_lbl:
+				t_lbl.text = "%02d:%02d" % [minutes, seconds]
 
 func start_level(level_id: int) -> void:
 	current_level_id = level_id
 	elapsed_time = 0.0
+	_last_displayed_sec = 0
 	moves_count = 0
 	is_game_active = true
 	_used_assist_in_level = false
@@ -1028,6 +1033,7 @@ func _on_restart_pressed() -> void:
 	if am:
 		am.play_sfx("button_click")
 	elapsed_time = 0.0
+	_last_displayed_sec = 0
 	moves_count = 0
 	is_game_active = true
 	_used_assist_in_level = false
