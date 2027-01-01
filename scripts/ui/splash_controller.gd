@@ -5,6 +5,7 @@ extends Control
 const ImperialUITheme = preload("res://scripts/ui/imperial_ui_theme.gd")
 
 @onready var content_box: VBoxContainer = $CenterContainer/VBox
+@onready var crest_tex: TextureRect = $CenterContainer/VBox/CrestTexture
 @onready var subtitle_lbl: Label = $CenterContainer/VBox/Subtitle
 @onready var studio_lbl: Label = get_node_or_null("CenterContainer/VBox/StudioLabel") as Label
 
@@ -17,9 +18,18 @@ func _ready() -> void:
 	if studio_lbl:
 		ImperialUITheme.apply_ui_font(studio_lbl, 12, "semibold")
 
+	var vp_size := get_viewport_rect().size
+	if crest_tex and vp_size.x > 0.0 and vp_size.y > 0.0:
+		var max_w := clampf(vp_size.x - 56.0, 220.0, 440.0)
+		var max_h := clampf(vp_size.y * 0.52, 130.0, 260.0)
+		var ratio := 440.0 / 260.0
+		var w := minf(max_w, max_h * ratio)
+		var h := w / ratio
+		crest_tex.custom_minimum_size = Vector2(w, h)
+
 	content_box.modulate.a = 0.0
 	content_box.scale = Vector2(0.92, 0.92)
-	content_box.pivot_offset = Vector2(220, 155)
+	content_box.pivot_offset = Vector2(crest_tex.custom_minimum_size.x * 0.5, (crest_tex.custom_minimum_size.y + 60.0) * 0.5) if crest_tex else Vector2(220, 155)
 
 	var tween = create_tween()
 	tween.set_parallel(true)
