@@ -36,6 +36,7 @@ var _plugin: Object = null
 var _is_banner_loaded: bool = false
 var _is_banner_visible: bool = false
 var _banner_requested_visible: bool = false
+var _native_banner_height_px: int = 0
 
 # Test hook: simulate offline state in unit tests without needing Android
 var mock_offline: bool = false
@@ -76,12 +77,12 @@ func is_ads_removed() -> bool:
 func is_online() -> bool:
 	if mock_offline:
 		return false
-	if is_plugin_available and _plugin and _plugin.has_method("isNetworkAvailable"):
-		return bool(_plugin.isNetworkAvailable())
+	if is_plugin_available and _plugin:
+		return bool(_plugin.call("isNetworkAvailable"))
 	if Engine.has_singleton("ZenPlayPlugin"):
 		var play_plugin = Engine.get_singleton("ZenPlayPlugin")
-		if play_plugin and play_plugin.has_method("isOnline"):
-			return bool(play_plugin.isOnline())
+		if play_plugin:
+			return bool(play_plugin.call("isOnline"))
 	return true
 
 func get_banner_ad_unit_id() -> String:
@@ -104,6 +105,8 @@ func _init_plugin() -> void:
 			_plugin.connect("initialization_complete", _on_native_init_complete)
 		if _plugin.has_signal("banner_loaded"):
 			_plugin.connect("banner_loaded", _on_native_banner_loaded)
+		if _plugin.has_signal("banner_height_changed"):
+			_plugin.connect("banner_height_changed", _on_native_banner_height_changed)
 		if _plugin.has_signal("banner_failed_to_load"):
 			_plugin.connect("banner_failed_to_load", _on_native_banner_failed)
 		if _plugin.has_signal("interstitial_loaded"):
@@ -138,10 +141,11 @@ func _on_native_init_complete() -> void:
 func _on_ads_removed_changed(removed: bool) -> void:
 	if removed:
 		hide_banner()
-		if is_plugin_available and _plugin and _plugin.has_method("destroyBanner"):
-			_plugin.destroyBanner()
+		if is_plugin_available and _plugin:
+			_plugin.call("destroyBanner")
 		_is_banner_loaded = false
 		_is_banner_visible = false
+		_native_banner_height_px = 0
 		banner_visibility_changed.emit(false, 0)
 
 # ==============================================================================
@@ -151,9 +155,45 @@ func _on_ads_removed_changed(removed: bool) -> void:
 func get_banner_height_px() -> int:
 	if not _is_banner_visible or is_ads_removed():
 		return 0
-	if is_plugin_available and _plugin and _plugin.has_method("getBannerHeightPx"):
-		return int(_plugin.getBannerHeightPx())
+	if is_plugin_available and _plugin:
+		if not _is_banner_loaded:
+			return 0
+		var reported := int(_plugin.call("getBannerHeightPx"))
+		if reported > 0:
+			_native_banner_height_px = reported
+		if _native_banner_height_px > 0:
+			return _native_banner_height_px
+		# Safe Android fallback: 50dp banner at device DPI when view hasn't finished measuring yet
+		var dpi := maxi(160, DisplayServer.screen_get_dpi())
+		return int(ceilf(50.0 * (float(dpi) / 160.0)))
 	return 50 if _is_banner_visible else 0
+
+## Converts physical banner height in pixels to exact Godot logical viewport pixels,
+## including a +6 logical px visual buffer so ads NEVER touch or cover game UI buttons.
+func get_banner_logical_height(control: Control = null) -> float:
+	if not is_plugin_available or is_ads_removed():
+		return 0.0
+	var px := get_banner_height_px()
+	if px <= 0:
+		return 0.0
+	var vp_size := Vector2(1280.0, 720.0)
+	if control and control.get_viewport():
+		vp_size = control.get_viewport().get_visible_rect().size
+	elif get_tree() and get_tree().root:
+		vp_size = get_tree().root.get_visible_rect().size
+	var win_sz := DisplayServer.window_get_size()
+	# Match orientation so a stale portrait/landscape window_get_size() never distorts scale
+	var win_h := float(mini(win_sz.x, win_sz.y)) if vp_size.x >= vp_size.y else float(maxi(win_sz.x, win_sz.y))
+	if win_h <= 0.0:
+		return 0.0
+	var raw_logical := float(px) * (vp_size.y / win_h)
+	return clampf(raw_logical + 6.0, 0.0, 160.0)
+
+func _on_native_banner_height_changed(height_px: int) -> void:
+	if height_px > 0:
+		_native_banner_height_px = height_px
+		if _is_banner_visible and not is_ads_removed():
+			banner_visibility_changed.emit(true, _native_banner_height_px)
 
 func load_banner(on_top: bool = false) -> void:
 	if is_ads_removed():

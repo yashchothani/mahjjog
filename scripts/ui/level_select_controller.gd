@@ -131,10 +131,8 @@ func _apply_responsive_layout() -> void:
 	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
 	var safe = rlm.safe_insets if rlm else {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
 	var top_pad = float(safe["top"])
-	var win_height = float(DisplayServer.window_get_size().y)
-	var banner_logical = 0.0
-	if _banner_height_px > 0 and win_height > 0.0:
-		banner_logical = clampf(float(_banner_height_px) * (vp_size.y / win_height), 0.0, 96.0)
+	var ads = _get_autoload("AdsManager")
+	var banner_logical = ads.get_banner_logical_height(self) if (ads and ads.has_method("get_banner_logical_height")) else 0.0
 	var bot_pad = maxf(float(safe["bottom"]), banner_logical)
 	if top_bar:
 		top_bar.offset_top = top_pad

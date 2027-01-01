@@ -291,28 +291,31 @@ func _apply_responsive_layout() -> void:
 		top_bar.offset_right = -14.0 - float(safe["right"])
 		top_bar.add_theme_constant_override("separation", 6 if compact_w else 10)
 
-	var banner_logical := 0.0
-	var win_height := float(DisplayServer.window_get_size().y)
-	if _banner_height_px > 0 and win_height > 0.0:
-		banner_logical = clampf(float(_banner_height_px) * (vp_size.y / win_height), 0.0, 96.0)
-	var bot_reserve := maxf(bot_pad, banner_logical) + (8.0 if compact_h else 14.0)
+	var banner_logical: float = 0.0
+	var ads = _ads()
+	if ads and ads.has_method("get_banner_logical_height"):
+		banner_logical = float(ads.get_banner_logical_height(self))
+	var has_banner_compact: bool = compact_h and banner_logical > 10.0
+	var bot_reserve: float = maxf(bot_pad, banner_logical) + (6.0 if has_banner_compact else (8.0 if compact_h else 14.0))
 
 	if bottom_dock_wrap:
 		bottom_dock_wrap.offset_bottom = -bot_reserve
-		bottom_dock_wrap.offset_top = (-54.0 if compact_h else -68.0) - bot_reserve
+		bottom_dock_wrap.offset_top = (-46.0 if has_banner_compact else (-54.0 if compact_h else -68.0)) - bot_reserve
 
 	if center_container:
-		center_container.offset_top = top_pad + (52.0 if compact_h else 62.0)
-		center_container.offset_bottom = -(68.0 if compact_h else 86.0) - bot_reserve
+		center_container.offset_top = top_pad + (48.0 if has_banner_compact else (52.0 if compact_h else 62.0))
+		center_container.offset_bottom = -(56.0 if has_banner_compact else (68.0 if compact_h else 86.0)) - bot_reserve
 
 	if main_vbox:
-		main_vbox.add_theme_constant_override("separation", 5 if compact_h else 14)
+		main_vbox.add_theme_constant_override("separation", 4 if has_banner_compact else (5 if compact_h else 14))
 
 	if menu_buttons:
-		menu_buttons.add_theme_constant_override("separation", 7 if compact_h else 14)
+		menu_buttons.add_theme_constant_override("separation", 5 if has_banner_compact else (7 if compact_h else 14))
 
 	if logo_crest:
-		if compact_h:
+		if has_banner_compact:
+			logo_crest.custom_minimum_size = Vector2(184, 102)
+		elif compact_h:
 			logo_crest.custom_minimum_size = Vector2(226, 126)
 		elif compact_w:
 			var cw = clampf(vp_size.x - 36.0, 280.0, 420.0)
@@ -321,16 +324,16 @@ func _apply_responsive_layout() -> void:
 			logo_crest.custom_minimum_size = Vector2(460, 256)
 
 	if continue_btn:
-		var cta_w = clampf(vp_size.x - 42.0, 280.0, 396.0) if compact_w else (296.0 if compact_h else 356.0)
-		var cta_h = 44.0 if compact_h else 62.0
+		var cta_w = clampf(vp_size.x - 42.0, 280.0, 396.0) if compact_w else (280.0 if has_banner_compact else (296.0 if compact_h else 356.0))
+		var cta_h = 38.0 if has_banner_compact else (44.0 if compact_h else 62.0)
 		continue_btn.custom_minimum_size = Vector2(cta_w, cta_h)
-		ImperialUITheme.apply_display_font(continue_btn, 19 if compact_w else (16 if compact_h else 22), true)
+		ImperialUITheme.apply_display_font(continue_btn, 19 if compact_w else (15 if has_banner_compact else (16 if compact_h else 22)), true)
 
 	if featured_cards:
 		featured_cards.add_theme_constant_override("separation", 10 if compact_w else 16)
-		var card_w = clampf((vp_size.x - 52.0) / 3.0, 102.0, 134.0) if compact_w else (122.0 if compact_h else 148.0)
-		var card_h = 72.0 if compact_h else (112.0 if compact_w else 118.0)
-		var ic_sz = 34.0 if compact_h else (52.0 if compact_w else 58.0)
+		var card_w = clampf((vp_size.x - 52.0) / 3.0, 102.0, 134.0) if compact_w else (116.0 if has_banner_compact else (122.0 if compact_h else 148.0))
+		var card_h = 60.0 if has_banner_compact else (72.0 if compact_h else (112.0 if compact_w else 118.0))
+		var ic_sz = 26.0 if has_banner_compact else (34.0 if compact_h else (52.0 if compact_w else 58.0))
 		for card in [level_select_btn, daily_btn, themes_btn]:
 			if card:
 				card.custom_minimum_size = Vector2(card_w, card_h)
@@ -339,15 +342,19 @@ func _apply_responsive_layout() -> void:
 					ic.custom_minimum_size = Vector2(ic_sz, ic_sz)
 				var lbl := card.get_node_or_null("CardVBox/Label") as Label
 				if lbl:
-					ImperialUITheme.apply_ui_font(lbl, 13 if compact_w else (12 if compact_h else 14), "bold")
+					ImperialUITheme.apply_ui_font(lbl, 13 if compact_w else (11 if has_banner_compact else (12 if compact_h else 14)), "bold")
 
 	if dock_hbox:
 		dock_hbox.add_theme_constant_override("separation", 12 if compact_w else 22)
 		var dw = clampf((vp_size.x - 84.0) / 4.0, 68.0, 86.0) if compact_w else 80.0
-		var dh = 42.0 if compact_h else 54.0
+		var dh = 38.0 if has_banner_compact else (42.0 if compact_h else 54.0)
+		var dic = 22.0 if has_banner_compact else (26.0 if compact_h else 30.0)
 		for db in [tutorial_btn, dock_profile_btn, dock_support_btn, settings_btn]:
 			if db:
 				db.custom_minimum_size = Vector2(dw, dh)
+				var dib := db.get_node_or_null("VBox/Icon") as TextureRect
+				if dib:
+					dib.custom_minimum_size = Vector2(dic, dic)
 
 	if version_label:
 		version_label.visible = vp_size.x >= 780.0

@@ -83,6 +83,7 @@ public class AdMobPlugin extends GodotPlugin {
 
 		// Banner signals
 		signals.add(new SignalInfo("banner_loaded"));
+		signals.add(new SignalInfo("banner_height_changed", Integer.class));
 		signals.add(new SignalInfo("banner_failed_to_load", Integer.class));
 
 		// Interstitial signals
@@ -156,12 +157,33 @@ public class AdMobPlugin extends GodotPlugin {
 			DisplayMetrics outMetrics = activity.getResources().getDisplayMetrics();
 			float density = outMetrics.density;
 			if (density <= 0f) density = 1.0f;
-			int adWidthDp = (int) (outMetrics.widthPixels / density);
-			if (adWidthDp < 320) adWidthDp = 320;
+			int widthDp = (int) (outMetrics.widthPixels / density);
+			int heightDp = (int) (outMetrics.heightPixels / density);
+			// On Phone Landscape (short vertical height < 520dp), use a sleek compact 320x50dp
+			// standard banner centered at the bottom instead of a huge full-width 90dp leaderboard.
+			if (heightDp < 520) {
+				return AdSize.BANNER;
+			}
+			int adWidthDp = Math.max(320, Math.min(widthDp, 600));
 			return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, adWidthDp);
 		} catch (Exception e) {
 			return AdSize.BANNER;
 		}
+	}
+
+	private void destroyBannerInternal(Activity activity) {
+		if (adView != null) {
+			adView.destroy();
+			adView = null;
+		}
+		if (bannerLayout != null) {
+			ViewGroup root = activity.findViewById(android.R.id.content);
+			if (root != null) {
+				root.removeView(bannerLayout);
+			}
+			bannerLayout = null;
+		}
+		bannerHeightPx = 0;
 	}
 
 	/* ====================================================================== */
@@ -177,24 +199,25 @@ public class AdMobPlugin extends GodotPlugin {
 
 		activity.runOnUiThread(() -> {
 			try {
-				if (adView != null) {
-					destroyBanner();
+				if (adView != null || bannerLayout != null) {
+					destroyBannerInternal(activity);
 				}
 
 				AdSize adSize = getAdaptiveBannerSize(activity);
-				bannerHeightPx = adSize.getHeightInPixels(activity);
+				bannerHeightPx = Math.max(1, adSize.getHeightInPixels(activity));
 
 				adView = new AdView(activity);
 				adView.setAdUnitId(adUnitId);
 				adView.setAdSize(adSize);
+				adView.setBackgroundColor(Color.TRANSPARENT);
 
 				adView.setAdListener(new AdListener() {
 					@Override
 					public void onAdLoaded() {
-						Log.i(TAG, "Banner ad loaded");
-						if (adView != null && adView.getHeight() > 0) {
-							bannerHeightPx = adView.getHeight();
-						}
+						int measured = (adView != null && adView.getHeight() > 0) ? adView.getHeight() : adSize.getHeightInPixels(activity);
+						bannerHeightPx = Math.max(bannerHeightPx, measured);
+						Log.i(TAG, "Banner ad loaded (heightPx=" + bannerHeightPx + ")");
+						emitSignal("banner_height_changed", bannerHeightPx);
 						emitSignal("banner_loaded");
 					}
 
@@ -206,12 +229,20 @@ public class AdMobPlugin extends GodotPlugin {
 				});
 
 				bannerLayout = new FrameLayout(activity);
+				bannerLayout.setBackgroundColor(Color.TRANSPARENT);
 				FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(
-						ViewGroup.LayoutParams.MATCH_PARENT,
+						ViewGroup.LayoutParams.WRAP_CONTENT,
 						ViewGroup.LayoutParams.WRAP_CONTENT
 				);
 				layoutParams.gravity = isOnTop ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
 				bannerLayout.setLayoutParams(layoutParams);
+				bannerLayout.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+					int h = bottom - top;
+					if (h > 0 && h != bannerHeightPx) {
+						bannerHeightPx = h;
+						emitSignal("banner_height_changed", bannerHeightPx);
+					}
+				});
 
 				FrameLayout.LayoutParams adParams = new FrameLayout.LayoutParams(
 						ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -244,6 +275,13 @@ public class AdMobPlugin extends GodotPlugin {
 		activity.runOnUiThread(() -> {
 			if (bannerLayout != null) {
 				bannerLayout.setVisibility(View.VISIBLE);
+				int h = bannerLayout.getHeight();
+				if (h > 0) {
+					bannerHeightPx = h;
+				}
+				if (bannerHeightPx > 0) {
+					emitSignal("banner_height_changed", bannerHeightPx);
+				}
 			}
 		});
 	}
@@ -265,19 +303,7 @@ public class AdMobPlugin extends GodotPlugin {
 		final Activity activity = getActivity();
 		if (activity == null) return;
 
-		activity.runOnUiThread(() -> {
-			if (adView != null) {
-				adView.destroy();
-				adView = null;
-			}
-			if (bannerLayout != null) {
-				ViewGroup root = activity.findViewById(android.R.id.content);
-				if (root != null) {
-					root.removeView(bannerLayout);
-				}
-				bannerLayout = null;
-			}
-		});
+		activity.runOnUiThread(() -> destroyBannerInternal(activity));
 	}
 
 	/* ====================================================================== */

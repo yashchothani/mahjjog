@@ -234,22 +234,24 @@ func _apply_responsive_layout() -> void:
 	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
 	var safe = rlm.safe_insets if rlm else {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
 	var compact_w = vp_size.x < 600.0
+	var compact_h = vp_size.y < 520.0
 	var top_pad = float(safe["top"])
+	var top_bar_h = 46.0 if compact_h else 54.0
 	
 	if top_bar:
 		top_bar.offset_top = top_pad
-		top_bar.offset_bottom = top_pad + 54.0
+		top_bar.offset_bottom = top_pad + top_bar_h
 		var tb_hbox = top_bar.get_node_or_null("HBox") as HBoxContainer
 		if tb_hbox:
 			tb_hbox.add_theme_constant_override("separation", 8 if compact_w else 18)
 	if pause_btn:
-		pause_btn.custom_minimum_size = Vector2(76 if compact_w else 96, 36)
-		pause_btn.add_theme_font_size_override("font_size", 13 if compact_w else 14)
+		pause_btn.custom_minimum_size = Vector2(76 if compact_w else 92, 32 if compact_h else 36)
+		pause_btn.add_theme_font_size_override("font_size", 13 if (compact_w or compact_h) else 14)
 	if board_container:
-		board_container.offset_top = top_pad + 56.0
+		board_container.offset_top = top_pad + top_bar_h + 2.0
 	if toast_panel:
-		toast_panel.offset_top = top_pad + 64.0
-		toast_panel.offset_bottom = top_pad + 108.0
+		toast_panel.offset_top = top_pad + top_bar_h + 8.0
+		toast_panel.offset_bottom = top_pad + top_bar_h + 52.0
 		var tw = minf(420.0, vp_size.x - 32.0)
 		toast_panel.offset_left = -tw * 0.5
 		toast_panel.offset_right = tw * 0.5
@@ -387,24 +389,34 @@ func _on_banner_visibility_changed(vis: bool, height_px: int) -> void:
 func _adjust_layout_for_banner(height_px: int) -> void:
 	_banner_height_px = height_px
 	var rlm = _get_autoload("ResponsiveLayoutManager")
+	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
+	var compact_h = vp_size.y < 520.0
 	var safe_bot = float(rlm.safe_insets["bottom"]) if rlm else 0.0
-	var vp_height = get_viewport().get_visible_rect().size.y if get_viewport() else 720.0
-	var win_height = float(DisplayServer.window_get_size().y)
+	var ads = _ads()
 	var banner_logical = 0.0
-	if height_px > 0 and win_height > 0.0:
-		banner_logical = clampf(float(height_px) * (vp_height / win_height), 0.0, 96.0)
+	if ads and ads.has_method("get_banner_logical_height"):
+		banner_logical = ads.get_banner_logical_height(self)
+	elif height_px > 0:
+		var win_sz = DisplayServer.window_get_size()
+		var win_h = float(mini(win_sz.x, win_sz.y)) if vp_size.x >= vp_size.y else float(maxi(win_sz.x, win_sz.y))
+		if win_h > 0.0:
+			banner_logical = clampf(float(height_px) * (vp_size.y / win_h) + 6.0, 0.0, 160.0)
 	var bot_reserve = maxf(banner_logical, safe_bot)
+	var bar_h = 52.0 if compact_h else 64.0
+	for b in [undo_btn, hint_btn, restart_btn]:
+		if b:
+			b.custom_minimum_size.y = 36.0 if compact_h else 44.0
 	if bottom_bar:
-		bottom_bar.offset_top = -64.0 - bot_reserve
+		bottom_bar.offset_top = -bar_h - bot_reserve
 		bottom_bar.offset_bottom = -bot_reserve
 	if board_container:
-		board_container.offset_bottom = -66.0 - bot_reserve
+		board_container.offset_bottom = -(bar_h + 2.0) - bot_reserve
 	if auto_finish_btn:
-		auto_finish_btn.offset_top = -114.0 - bot_reserve
-		auto_finish_btn.offset_bottom = -74.0 - bot_reserve
+		auto_finish_btn.offset_top = -(bar_h + 48.0) - bot_reserve
+		auto_finish_btn.offset_bottom = -(bar_h + 8.0) - bot_reserve
 	if reset_zoom_btn:
-		reset_zoom_btn.offset_top = -114.0 - bot_reserve
-		reset_zoom_btn.offset_bottom = -74.0 - bot_reserve
+		reset_zoom_btn.offset_top = -(bar_h + 48.0) - bot_reserve
+		reset_zoom_btn.offset_bottom = -(bar_h + 8.0) - bot_reserve
 
 func show_toast(message: String, duration: float = 2.8) -> void:
 	if not toast_panel or not toast_label:
