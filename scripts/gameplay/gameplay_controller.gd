@@ -164,14 +164,12 @@ func _ready() -> void:
 	
 	_update_localized_strings()
 	
-	# Enable adaptive Banner Ad on Android with safe bottom margin so it never overlaps BottomBar
+	# Keep active Gameplay 100% distraction-free (no banner ads squeezing the Mahjong board).
+	# Banners remain active on Main Menu, Level Select, and Settings; Interstitial & Rewarded stay active.
 	var ads = _ads()
-	if ads:
-		if ads.has_signal("banner_visibility_changed") and not ads.banner_visibility_changed.is_connected(_on_banner_visibility_changed):
-			ads.banner_visibility_changed.connect(_on_banner_visibility_changed)
-		if ads.is_plugin_available and ads.has_method("ensure_banner_visible"):
-			ads.ensure_banner_visible(false)
-			_adjust_layout_for_banner(ads.get_banner_height_px())
+	if ads and ads.has_method("hide_banner"):
+		ads.hide_banner()
+	_adjust_layout_for_banner(0)
 	
 	var lm = _lm()
 	if lm and lm.has_signal("language_changed"):
@@ -386,26 +384,17 @@ func _on_banner_visibility_changed(vis: bool, height_px: int) -> void:
 	if ads and ads.is_plugin_available:
 		_adjust_layout_for_banner(height_px if vis else 0)
 
-func _adjust_layout_for_banner(height_px: int) -> void:
-	_banner_height_px = height_px
+func _adjust_layout_for_banner(_height_px: int) -> void:
+	_banner_height_px = 0
 	var rlm = _get_autoload("ResponsiveLayoutManager")
 	var vp_size = rlm.get_effective_viewport_size(self) if (rlm and rlm.has_method("get_effective_viewport_size")) else Vector2(1280, 720)
 	var compact_h = vp_size.y < 520.0
 	var safe_bot = float(rlm.safe_insets["bottom"]) if rlm else 0.0
-	var ads = _ads()
-	var banner_logical = 0.0
-	if ads and ads.has_method("get_banner_logical_height"):
-		banner_logical = ads.get_banner_logical_height(self)
-	elif height_px > 0:
-		var win_sz = DisplayServer.window_get_size()
-		var win_h = float(mini(win_sz.x, win_sz.y)) if vp_size.x >= vp_size.y else float(maxi(win_sz.x, win_sz.y))
-		if win_h > 0.0:
-			banner_logical = clampf(float(height_px) * (vp_size.y / win_h) + 6.0, 0.0, 160.0)
-	var bot_reserve = maxf(banner_logical, safe_bot)
-	var bar_h = 52.0 if compact_h else 64.0
+	var bot_reserve = safe_bot
+	var bar_h = 54.0 if compact_h else 64.0
 	for b in [undo_btn, hint_btn, restart_btn]:
 		if b:
-			b.custom_minimum_size.y = 36.0 if compact_h else 44.0
+			b.custom_minimum_size.y = 38.0 if compact_h else 44.0
 	if bottom_bar:
 		bottom_bar.offset_top = -bar_h - bot_reserve
 		bottom_bar.offset_bottom = -bot_reserve

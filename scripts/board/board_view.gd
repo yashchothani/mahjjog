@@ -242,10 +242,10 @@ func _center_board(animate: bool = false) -> void:
 	var board_width = max(1.0, max_x - min_x)
 	var board_height = max(1.0, max_y - min_y)
 	
-	# Tighter margins on compact mobile screens so tiles stay as large as possible!
+	# Balanced margins on compact mobile screens so tiles stay huge while never kissing HUD bars!
 	var compact_screen = (size.x < 680.0 or size.y < 520.0)
-	var pad_x = 6.0 if compact_screen else 24.0
-	var pad_y = 6.0 if compact_screen else 20.0
+	var pad_x = 14.0 if compact_screen else 24.0
+	var pad_y = 14.0 if compact_screen else 20.0
 	var available_w = max(80.0, size.x - pad_x * 2.0)
 	var available_h = max(80.0, size.y - pad_y * 2.0)
 	
